@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>PleyApp</title>
+  <meta name="description" content="Discover apps and games on PleyApp.">
+  <meta name="theme-color" content="#ffffff">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta property="og:site_name" content="PleyApp">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="PleyApp">
+  <meta property="og:description" content="Discover apps and games on PleyApp.">
+  <meta name="twitter:card" content="summary">
+  <link rel="canonical" href="https://pleyapp.artheid.workers.dev/">
+  <link rel="manifest" href="/manifest.json">
+  <link rel="icon" href="/data/pleyapp-logo.jpg">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;500;600&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="/css/base.css">
+  <link rel="stylesheet" href="/css/components.css">
+  <link rel="stylesheet" href="/css/pages.css">
+  <link rel="stylesheet" href="/css/reviews.css">
+  <link rel="stylesheet" href="/css/account.css">
+  <link rel="stylesheet" href="/css/responsive.css">
+</head>
+<body>
+
+  <!-- Splash -->
+  <div id="splash" aria-hidden="true">
+    <div class="splash__wrap">
+      <svg class="splash__ring" viewBox="0 0 150 150"><circle cx="75" cy="75" r="70" fill="none" stroke-width="3"/></svg>
+      <div class="splash__logo" id="splash-logo"></div>
+      <p class="splash__name" id="splash-name"></p>
+    </div>
+  </div>
+
+  <!-- Top bar -->
+  <header class="top">
+    <div class="wrap top__bar">
+      <div class="brand">
+        <span class="brand__logo" id="brand-logo"></span>
+        <span id="brand-name"></span>
+      </div>
+      <span class="status is-connecting" id="status"><i></i><em>Connecting...</em></span>
+      <button class="account-trigger" id="account-trigger" data-action="account-open" aria-label="Profile" title="Profile"><span class="ac-avatar ac-avatar--blank">G</span></button>
+    </div>
+  </header>
+
+  <!-- Main content (tab render hoy JS theke) -->
+  <main class="wrap" id="main"></main>
+
+  <!-- Bottom tabs -->
+  <nav class="tabbar" id="tabbar" aria-label="Main"></nav>
+
+  <!-- Search -->
+  <section class="search" id="search" aria-label="Search">
+    <div class="wrap">
+      <div class="search__bar">
+        <button class="icon-btn" data-action="close-search" aria-label="Back">
+          <svg class="icon-svg" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>
+        </button>
+        <label class="search__box">
+          <svg class="icon-svg icon-svg--sm" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4.5-4.5"/></svg>
+          <input id="search-input" type="search" autocomplete="off">
+        </label>
+      </div>
+      <div class="chips" id="search-chips"></div>
+      <div id="search-results"></div>
+    </div>
+  </section>
+
+  <!-- App preview -->
+  <section class="preview" id="preview" aria-label="App details"></section>
+
+  <!-- Reviews page (full screen, /apps/<id>/reviews/) -->
+  <section class="page" id="reviews-page" aria-label="Ratings and reviews"></section>
+
+  <!-- Account and information routes -->
+  <section class="page account-page" id="account-page" aria-label="Account and information"></section>
+
+  <!-- Share sheet -->
+  <div class="sheet-overlay" id="share-sheet">
+    <div class="sheet" id="share-body"></div>
+  </div>
+
+  <!-- Generic bottom sheet (review write / menu / report / delete) -->
+  <div class="sheet-overlay" id="sheet"><div class="sheet" id="sheet-body"></div></div>
+
+  <!-- Screenshot viewer -->
+  <div class="viewer" id="viewer" aria-label="Screenshots"></div>
+
+  <!-- Sticky install bar (app page, phone) -->
+  <div class="pv-bar" id="pv-bar"></div>
+
+  <div class="toast" id="toast" role="status"></div>
+
+  <!-- Config & data -->
+  <script src="/js/config.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js"></script>
+  <script src="/data/apps.js"></script>
+
+  <!-- Modules -->
+  <script src="/js/firebase.js"></script>
+  <script src="/js/store.js"></script>
+  <script src="/js/art.js"></script>
+  <script src="/js/ui.js"></script>
+  <script src="/js/share.js"></script>
+  <script src="/js/home.js"></script>
+  <script src="/js/search.js"></script>
+  <script src="/js/preview.js"></script>
+  <script src="/js/reviews.js"></script>
+  <script src="/js/account.js"></script>
+  <script src="/js/app.js"></script>
+</body>
+</html>

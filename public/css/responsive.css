@@ -1,0 +1,142 @@
+/* ==========================================================================
+   responsive.css — phone (default) -> large phone / small tablet -> tablet -> PC
+   Last file loaded, so it wins over the others.
+   ========================================================================== */
+
+button:focus-visible, a:focus-visible, select:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+}
+
+/* ---------- Install bar + screenshot viewer + recent searches (all sizes) ---------- */
+.pv-bar {
+  position: fixed;
+  left: 0; right: 0; bottom: 0;
+  z-index: 72;
+  padding: 10px 16px calc(10px + env(safe-area-inset-bottom, 0px));
+  background: var(--bg);
+  box-shadow: 0 -2px 12px rgba(0, 0, 0, 0.14);
+  transform: translateY(110%);
+  transition: transform 0.25s;
+}
+.pv-bar.is-show { transform: none; }
+.pv-bar__in { max-width: 760px; margin: 0 auto; display: flex; align-items: center; gap: 12px; }
+.pv-bar__text { flex: 1; min-width: 0; }
+.pv-bar__text b { display: block; font-size: 15px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pv-bar__text small { color: var(--muted); font-size: 12px; }
+
+.pv-shots img { cursor: zoom-in; }
+
+.viewer {
+  position: fixed;
+  inset: 0;
+  z-index: 95;
+  display: flex;
+  flex-direction: column;
+  background: rgba(0, 0, 0, 0.95);
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.25s, visibility 0.25s;
+}
+.viewer.is-open { opacity: 1; visibility: visible; }
+.viewer__bar { display: flex; align-items: center; justify-content: space-between; padding: calc(8px + env(safe-area-inset-top, 0px)) 8px 8px 16px; color: #fff; font-size: 14px; }
+.viewer__bar .icon-btn { color: #fff; }
+.viewer__track { flex: 1; min-height: 0; display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
+.viewer__track::-webkit-scrollbar { display: none; }
+.viewer__slide { flex: 0 0 100%; min-height: 0; scroll-snap-align: center; display: grid; place-items: center; padding: 8px 16px calc(16px + env(safe-area-inset-bottom, 0px)); }
+.viewer__slide img { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 12px; }
+.viewer__nav { position: absolute; top: 50%; width: 48px; height: 48px; margin-top: -24px; display: none; place-items: center; border-radius: 50%; background: rgba(255, 255, 255, 0.16); color: #fff; }
+.viewer__nav:hover { background: rgba(255, 255, 255, 0.28); }
+.viewer__nav--prev { left: 20px; }
+.viewer__nav--next { right: 20px; }
+
+.recent { padding: 8px 0 4px; }
+.recent__head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+.recent__head b { font-size: 14px; font-weight: 500; }
+.recent__head button { color: var(--brand); font-size: 13px; font-weight: 500; }
+.recent__list { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* ---------- Small phones ---------- */
+@media (max-width: 360px) {
+  .rv-big { font-size: 44px; }
+  .rv-sum { gap: 14px; }
+  .pv-head { gap: 12px; }
+  .status em { display: none; }
+}
+
+/* ---------- Large phone / landscape / small tablet (600px+) ---------- */
+@media (min-width: 600px) {
+  .wrap { padding: 0 24px; }
+  .feature, .strip { margin-left: -24px; margin-right: -24px; padding-left: 24px; padding-right: 24px; }
+  .feature-card { flex-basis: 380px; }
+  .strip-item { flex-basis: 120px; }
+  .pv-shots img { height: 360px; }
+  .pv-sec, .pv-actions, .pv-head { padding-left: 24px; padding-right: 24px; }
+  .pv-stats { padding: 0 24px; }
+  .rp-hero, .rp-tools, .rp-list { padding-left: 24px; padding-right: 24px; }
+  .rp-side #rp-rate { padding: 0 24px; }
+}
+
+/* ---------- Tablet + PC (840px+): side rail instead of bottom tabs ---------- */
+@media (min-width: 840px) {
+  body { padding-left: 84px; }
+  #main { padding-bottom: 48px; }
+
+  .tabbar {
+    top: 0; right: auto; bottom: 0; left: 0;
+    width: 84px;
+    flex-direction: column;
+    justify-content: flex-start;
+    align-items: center;
+    gap: 8px;
+    padding: 72px 6px 16px;
+    border-top: 0;
+    border-right: 1px solid var(--line);
+  }
+  .tab { flex: 0 0 auto; width: 100%; }
+  .tab:hover .tab__pill { background: var(--surface); }
+  .tab.is-on:hover .tab__pill { background: var(--brand-soft); }
+  .tab__pill { width: 56px; }
+
+  .app-list { grid-template-columns: 1fr 1fr; column-gap: 28px; }
+  .feature-card { flex-basis: 420px; height: 230px; }
+  .feature, .strip { scroll-snap-type: none; }
+
+  .sheet-overlay { align-items: center; }
+  .sheet { border-radius: 20px; max-width: 520px; padding-top: 12px; }
+  .sheet__handle { display: none; }
+  .sheet .rv-write textarea { min-height: 130px; }
+}
+
+/* ---------- App page + reviews page: 2 columns (900px+) ---------- */
+@media (min-width: 900px) {
+  .pv { max-width: 1120px; }
+  .pv-cols { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 28px; align-items: start; }
+  .pv-side { position: sticky; top: 72px; }
+  .pv-side .pv-sec { padding-left: 0; padding-right: 0; }
+  .pv-side .pv-similar { display: grid; gap: 14px; overflow: visible; }
+  .pv-side .pv-sim { flex: none; width: auto; display: grid; grid-template-columns: 72px 1fr; column-gap: 14px; row-gap: 2px; align-items: center; }
+  .pv-side .pv-sim > :first-child { grid-row: 1 / span 2; }
+  .pv-sec { border-top: 1px solid var(--line); }
+  .pv-bar { display: none; }
+  .pv-top { padding: 0 20px; }
+  .pv-shots img { height: 400px; }
+
+  .rp-cols { display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 16px; align-items: start; }
+  .rp-side { position: sticky; top: 72px; }
+  .viewer__nav { display: grid; }
+}
+
+/* ---------- PC (1100px+) ---------- */
+@media (min-width: 1100px) {
+  .wrap { max-width: 1240px; }
+  .app-list { grid-template-columns: repeat(3, 1fr); }
+  .feature-card { flex-basis: 440px; height: 240px; }
+  .strip-item { flex-basis: 132px; }
+}
+
+@media (min-width: 1500px) {
+  .wrap { max-width: 1400px; }
+  .app-list { grid-template-columns: repeat(4, 1fr); }
+}

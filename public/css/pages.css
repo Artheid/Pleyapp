@@ -1,0 +1,405 @@
+/* ==========================================================================
+   pages.css — home carousel, preview page
+   ========================================================================== */
+
+/* ---------- Home: New apps carousel ---------- */
+.feature {
+  display: flex;
+  gap: 14px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  margin: 0 -16px;
+  padding: 4px 16px;
+}
+
+.feature::-webkit-scrollbar {
+  display: none;
+}
+
+.feature-card {
+  position: relative;
+  flex: 0 0 88%;
+  max-width: 460px;
+  height: 210px;
+  border-radius: 20px;
+  overflow: hidden;
+  scroll-snap-align: center;
+  color: #fff;
+  cursor: pointer;
+  box-shadow: var(--shadow);
+  transition: transform 0.2s;
+}
+
+.feature-card:active {
+  transform: scale(0.98);
+}
+
+.feature-card__orb {
+  position: absolute;
+  top: -70px;
+  right: -70px;
+  width: 240px;
+  height: 240px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.14);
+  animation: drift 8s ease-in-out infinite;
+}
+
+.feature-card__orb--small {
+  top: auto;
+  right: auto;
+  bottom: -30px;
+  left: -30px;
+  width: 120px;
+  height: 120px;
+  background: rgba(255, 255, 255, 0.1);
+  animation-direction: reverse;
+  animation-duration: 6s;
+}
+
+.feature-card__icon {
+  position: absolute;
+  top: 22px;
+  right: 20px;
+  animation: bob 4s ease-in-out infinite;
+}
+
+.feature-card__text {
+  position: absolute;
+  left: 18px;
+  right: 18px;
+  bottom: 16px;
+}
+
+.feature-card__text b {
+  display: block;
+  font-size: 21px;
+  font-weight: 500;
+  line-height: 1.2;
+}
+
+.feature-card__text small {
+  font-size: 13px;
+  opacity: 0.92;
+}
+
+.dots {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.dots i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--line);
+  transition: width 0.3s, background 0.3s;
+}
+
+.dots i.is-on {
+  width: 18px;
+  border-radius: 4px;
+  background: var(--brand);
+}
+
+/* ---------- Preview page ---------- */
+.preview {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  background: var(--bg);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  transform: translateY(100%);
+  transition: transform 0.38s cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+
+.preview.is-open {
+  transform: none;
+}
+
+.pv {
+  max-width: 760px;
+  margin: 0 auto;
+  padding-bottom: 24px;
+}
+
+.pv-top {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 56px;
+  padding: 0 6px;
+  background: var(--bg);
+}
+
+.pv-top__title {
+  flex: 1;
+  min-width: 0;
+  font-size: 17px;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pv-head {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 8px 16px 0;
+}
+
+.pv-head__text {
+  min-width: 0;
+}
+
+.pv-head h1 {
+  font-size: 22px;
+  font-weight: 500;
+  line-height: 1.2;
+}
+
+.pv-dev {
+  margin-top: 4px;
+  color: var(--brand);
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.pv-cat {
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.pv-stats {
+  display: flex;
+  overflow-x: auto;
+  scrollbar-width: none;
+  margin: 16px 0 0;
+  padding: 0 16px;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+
+.pv-stats::-webkit-scrollbar {
+  display: none;
+}
+
+.pv-stats div {
+  position: relative;
+  flex: 0 0 auto;
+  min-width: 104px;
+  padding: 12px 8px;
+  text-align: center;
+}
+
+.pv-stats div + div::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 22%;
+  bottom: 22%;
+  width: 1px;
+  background: var(--line);
+}
+
+.pv-stats b {
+  display: block;
+  font-size: 15px;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pv-stats small {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.pv-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 16px;
+}
+
+.pv-save {
+  width: 46px;
+  height: 46px;
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--text);
+}
+
+.pv-save.is-on {
+  color: #ff4d7d;
+}
+
+.pv-save .icon-svg {
+  width: 22px;
+  height: 22px;
+}
+
+.pv-sec {
+  padding: 16px;
+}
+
+.pv-sec h2 {
+  margin-bottom: 10px;
+  font-size: 18px;
+  font-weight: 500;
+}
+
+.pv-shots {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.pv-shots::-webkit-scrollbar {
+  display: none;
+}
+
+.pv-shots img {
+  flex: 0 0 auto;
+  height: 300px;
+  width: auto;
+  border-radius: 12px;
+}
+
+.pv-about {
+  font-size: 14px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.pv-news {
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.pv-meta {
+  margin-top: 8px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.pv-info__row {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 14px;
+}
+
+.pv-info__row span {
+  color: var(--muted);
+}
+
+.pv-info__row b {
+  font-weight: 500;
+  text-align: right;
+  word-break: break-word;
+}
+
+.pv-similar {
+  display: flex;
+  gap: 16px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.pv-similar::-webkit-scrollbar {
+  display: none;
+}
+
+.pv-sim {
+  flex: 0 0 96px;
+  min-width: 0;
+  cursor: pointer;
+}
+
+.pv-sim b {
+  display: block;
+  margin-top: 8px;
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pv-sim small {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+/* ---------- Preview: bottom ad ---------- */
+.pv-ad {
+  padding: 0 16px;
+}
+
+/* ---------- Preview: tags ---------- */
+.pv-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.pv-tag {
+  padding: 6px 14px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+
+
+/* Better touch behavior for future Android WebView */
+button, a, [data-action] { touch-action: manipulation; }
+.preview, .search, .sheet { -webkit-overflow-scrolling: touch; }
+
+/* ---------- Live rating (Play Store style) ---------- */
+.pv-rate {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.pv-rate .star {
+  font-size: 30px;
+  line-height: 1;
+  color: var(--line);
+  transition: transform 0.15s, color 0.15s;
+}
+.pv-rate .star.is-on { color: var(--star); }
+.pv-rate .star:active { transform: scale(0.85); }
+.pv-rate small {
+  width: 100%;
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+/* ---------- Play Store polish ---------- */
+.pv-stats div { min-width: 96px; }
+.pv-sec { border-top: 8px solid var(--surface); }
+.pv-sec:first-of-type { border-top: 0; }
+.pv-sim small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }

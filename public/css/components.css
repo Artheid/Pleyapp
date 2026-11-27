@@ -1,0 +1,678 @@
+/* ==========================================================================
+   components.css — top bar, buttons, chips, list rows, search page, toast
+   ========================================================================== */
+
+/* ---------- Top bar ---------- */
+.top {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  background: var(--bg);
+}
+
+.top__bar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 60px;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1;
+  min-width: 0;
+  font-size: 20px;
+  font-weight: 500;
+}
+
+.brand__logo {
+  width: 32px;
+  height: 32px;
+  flex: 0 0 auto;
+  border-radius: 10px;
+  overflow: hidden;
+  background: linear-gradient(135deg, var(--brand), var(--brand-2));
+  display: grid;
+  place-items: center;
+}
+
+/* ---------- Icon button ---------- */
+.icon-btn {
+  width: 44px;
+  height: 44px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  transition: background 0.2s, transform 0.15s;
+}
+
+.icon-btn:hover {
+  background: var(--surface);
+}
+
+.icon-btn:active {
+  transform: scale(0.9);
+}
+
+.icon-svg {
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex: 0 0 auto;
+}
+
+.icon-svg--sm {
+  width: 20px;
+  height: 20px;
+}
+
+/* ---------- Buttons ---------- */
+.btn-pill,
+.btn-block {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  background: var(--brand);
+  color: #fff;
+  font-weight: 500;
+  text-decoration: none;
+  transition: filter 0.2s, transform 0.15s;
+}
+
+.btn-pill {
+  flex: 0 0 auto;
+  border-radius: 18px;
+  padding: 7px 16px;
+  font-size: 14px;
+}
+
+.btn-block {
+  flex: 1;
+  border-radius: 8px;
+  padding: 12px;
+  font-size: 15px;
+}
+
+.btn-pill:hover,
+.btn-block:hover {
+  filter: brightness(1.07);
+}
+
+.btn-pill:active,
+.btn-block:active {
+  transform: scale(0.96);
+}
+
+.btn-pill .icon-svg,
+.btn-block .icon-svg {
+  width: 18px;
+  height: 18px;
+}
+
+/* ---------- Chips ---------- */
+.chips {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 4px 0 8px;
+  scrollbar-width: none;
+}
+
+.chips::-webkit-scrollbar {
+  display: none;
+}
+
+.chip {
+  flex: 0 0 auto;
+  padding: 7px 14px;
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 14px;
+  white-space: nowrap;
+  transition: background 0.2s, color 0.2s;
+}
+
+.chip.is-on {
+  background: var(--brand);
+  color: #fff;
+}
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 4px 0 6px;
+}
+
+.sort-select {
+  background: var(--surface);
+  border-radius: 8px;
+  padding: 7px 10px;
+  font-size: 13px;
+}
+
+/* ---------- Section heading ---------- */
+.section {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 22px 0 10px;
+}
+
+.section h2 {
+  font-size: 20px;
+  font-weight: 500;
+}
+
+.section__count {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+/* ---------- Horizontal strip ---------- */
+.strip {
+  display: flex;
+  gap: 16px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  margin: 0 -16px;
+  padding: 4px 16px 8px;
+}
+
+.strip::-webkit-scrollbar {
+  display: none;
+}
+
+.strip-item {
+  flex: 0 0 104px;
+  cursor: pointer;
+  animation: rise 0.4s both;
+}
+
+.strip-item b {
+  display: block;
+  margin-top: 8px;
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.strip-item small {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+/* ---------- App list (the one list, top to bottom) ---------- */
+.app-list {
+  display: grid;
+  grid-template-columns: 1fr;
+}
+
+@media (min-width: 760px) {
+  .app-list {
+    grid-template-columns: 1fr 1fr;
+    column-gap: 24px;
+  }
+}
+
+.app-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+  padding: 10px 4px;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: background 0.15s;
+  animation: rise 0.4s both;
+}
+
+.app-row:hover {
+  background: var(--surface);
+}
+
+.app-row__text {
+  flex: 1;
+  min-width: 0;
+}
+
+.app-row__text b {
+  display: block;
+  font-size: 16px;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.app-row__text small {
+  display: block;
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 13px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.app-row__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 3px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.app-row__meta span:first-child {
+  color: var(--text);
+}
+
+/* ---------- App icon ---------- */
+.app-icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  overflow: hidden;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.16);
+}
+
+/* ---------- Empty state ---------- */
+.empty {
+  padding: 50px 20px;
+  text-align: center;
+  color: var(--muted);
+  font-size: 15px;
+}
+
+.empty p {
+  margin: 0;
+}
+
+.empty__art {
+  width: 110px;
+  height: 110px;
+  margin: 0 auto 12px;
+}
+
+/* ---------- Search page ---------- */
+.search {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  background: var(--bg);
+  overflow-y: auto;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-8px);
+  transition: opacity 0.25s, transform 0.25s, visibility 0.25s;
+}
+
+.search.is-open {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+}
+
+.search__bar {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 60px;
+  background: var(--bg);
+}
+
+.search__box {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 46px;
+  padding: 0 14px;
+  border-radius: 28px;
+  background: var(--surface);
+}
+
+.search__box input {
+  flex: 1;
+  min-width: 0;
+  font-size: 16px;
+}
+
+#search-results {
+  padding: 4px 0 30px;
+}
+
+/* ---------- Toast ---------- */
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+  z-index: 120;
+  max-width: 90vw;
+  padding: 12px 18px;
+  border-radius: 8px;
+  background: #323232;
+  color: #fff;
+  font-size: 14px;
+  text-align: center;
+  box-shadow: var(--shadow);
+  transform: translate(-50%, 220%);
+  transition: transform 0.35s cubic-bezier(0.2, 1.2, 0.4, 1);
+}
+
+.toast.is-show {
+  transform: translate(-50%, 0);
+}
+
+/* ==========================================================================
+   Ads / sponsor banner
+   ========================================================================== */
+.ad {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 84px;
+  margin: 12px 0;
+  padding: 14px 16px;
+  border-radius: 14px;
+  color: #fff;
+  text-decoration: none;
+  overflow: hidden;
+  box-shadow: var(--shadow);
+  transition: transform 0.15s;
+}
+
+.ad:active {
+  transform: scale(0.98);
+}
+
+.ad__img {
+  width: 56px;
+  height: 56px;
+  flex: 0 0 auto;
+  border-radius: 10px;
+  object-fit: cover;
+}
+
+.ad__label {
+  position: absolute;
+  top: 6px;
+  right: 8px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.3);
+  font-size: 10px;
+  letter-spacing: 0.3px;
+}
+
+.ad__text {
+  flex: 1;
+  min-width: 0;
+  padding-right: 48px;
+}
+
+.ad__text b {
+  display: block;
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.ad__text small {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  opacity: 0.9;
+}
+
+.ad--list {
+  grid-column: 1 / -1;
+}
+
+/* ==========================================================================
+   Share bottom sheet
+   ========================================================================== */
+.sheet-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.45);
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.25s, visibility 0.25s;
+}
+
+.sheet-overlay.is-open {
+  opacity: 1;
+  visibility: visible;
+}
+
+.sheet {
+  width: 100%;
+  max-width: 560px;
+  max-height: 88vh;
+  overflow-y: auto;
+  padding: 8px 16px calc(20px + env(safe-area-inset-bottom, 0px));
+  border-radius: 20px 20px 0 0;
+  background: var(--bg);
+  transform: translateY(100%);
+  transition: transform 0.35s cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+
+.sheet-overlay.is-open .sheet {
+  transform: none;
+}
+
+.sheet__handle {
+  width: 40px;
+  height: 4px;
+  margin: 4px auto 12px;
+  border-radius: 2px;
+  background: var(--line);
+}
+
+.sheet__head h3 {
+  margin-bottom: 14px;
+  font-size: 18px;
+  font-weight: 500;
+}
+
+.share-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.share-item {
+  display: block;
+  padding: 14px 4px;
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 13px;
+  text-align: center;
+  text-decoration: none;
+}
+
+.share-copy {
+  width: 100%;
+  margin-bottom: 8px;
+}
+
+.sheet .btn-block.is-alt {
+  width: 100%;
+  background: var(--surface);
+  color: var(--text);
+}
+
+@media (max-width: 380px) {
+  .share-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+/* ---------- UI/UX upgrade: Play Store style polish ---------- */
+.top { box-shadow: 0 1px 0 var(--line); }
+.brand { font-weight: 600; letter-spacing: -0.2px; }
+.section h2 { font-weight: 600; letter-spacing: -0.2px; }
+.app-row { transition: background 0.2s; }
+.app-row:active { background: var(--surface); }
+.chip { font-weight: 500; }
+.chip.is-on { box-shadow: 0 2px 8px rgba(1, 135, 95, 0.25); }
+.btn-block { font-weight: 600; box-shadow: 0 4px 12px rgba(1, 135, 95, 0.25); }
+.toast { font-weight: 500; }
+
+/* ---------- Bottom tab bar ---------- */
+#main { padding-bottom: 104px; }
+
+.tabbar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 45;
+  display: flex;
+  justify-content: space-around;
+  background: var(--bg);
+  border-top: 1px solid var(--line);
+  padding: 6px 4px calc(6px + env(safe-area-inset-bottom, 0px));
+}
+
+.tab {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 4px 0;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--muted);
+  transition: color 0.2s;
+}
+
+.tab__pill {
+  width: 60px;
+  height: 30px;
+  border-radius: 16px;
+  display: grid;
+  place-items: center;
+  transition: background 0.25s;
+}
+
+.tab .icon-svg { width: 24px; height: 24px; }
+
+.tab.is-on { color: var(--text); }
+.tab.is-on .tab__pill { background: var(--brand-soft); color: var(--brand); }
+.tab.is-on .icon-svg { fill: currentColor; }
+
+body.is-locked .tabbar { display: none; }
+
+/* ---------- Skeleton loading ---------- */
+.skel {
+  background: linear-gradient(90deg, var(--surface) 25%, var(--line) 50%, var(--surface) 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.2s infinite linear;
+  border-radius: 10px;
+}
+
+@keyframes shimmer {
+  0%   { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+.skel-row { display: flex; gap: 14px; align-items: center; padding: 12px 0; }
+.skel--icon { width: 56px; height: 56px; border-radius: 14px; flex: 0 0 auto; }
+.skel-lines { flex: 1; display: grid; gap: 8px; }
+.skel--line { height: 12px; width: 80%; }
+.skel--line.short { width: 45%; }
+.skel--title { display: block; width: 140px; height: 20px; border-radius: 6px; }
+.skel--feature { height: 210px; border-radius: 20px; margin-top: 8px; }
+
+/* ---------- Badges & notify card ---------- */
+.badge {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 8px;
+  border-radius: 8px;
+  background: var(--brand-soft);
+  color: var(--brand);
+  font-size: 11px;
+  font-weight: 600;
+  vertical-align: middle;
+}
+
+.notify {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 14px 0 4px;
+  padding: 14px;
+  border-radius: 16px;
+  background: var(--surface);
+}
+.notify b { display: block; font-size: 15px; font-weight: 600; }
+.notify small { color: var(--muted); font-size: 13px; }
+.notify__btns { display: flex; gap: 8px; margin-left: auto; flex: 0 0 auto; }
+
+.btn-sm {
+  padding: 8px 14px;
+  border-radius: 16px;
+  background: var(--brand);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+}
+.btn-sm.is-alt { background: var(--line); color: var(--text); }
+
+/* ---------- Live connection pill ---------- */
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-right: 4px;
+  padding: 4px 10px;
+  border-radius: 12px;
+  background: var(--surface);
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.status i { width: 8px; height: 8px; border-radius: 50%; background: #f9ab00; }
+.status.is-live i { background: #34a853; box-shadow: 0 0 0 3px rgba(52, 168, 83, 0.2); }
+.status.is-offline i { background: var(--danger); }
+.status em { font-style: normal; }
+
+/* ---------- SVG stars ---------- */
+.star-row { display: inline-flex; gap: 2px; vertical-align: middle; }
+.star-svg { display: inline-block; flex: 0 0 auto; }
+.star { width: 36px; height: 36px; display: grid; place-items: center; }
+.rv-item__stars { margin: 4px 0 2px; }
+
+.btn-block.is-alt-outline {
+  background: transparent;
+  color: var(--brand);
+  box-shadow: none;
+  border: 1.5px solid var(--brand);
+  margin-top: 6px;
+}

@@ -1,0 +1,12 @@
+# App, game, account and information routes use the static app shell.
+/apps/* /index.html 200
+/games/* /index.html 200
+/account /index.html 200
+/account/ /index.html 200
+/account/* /index.html 200
+/privacy /index.html 200
+/privacy/ /index.html 200
+/about /index.html 200
+/about/ /index.html 200
+/data-safety /index.html 200
+/data-safety/ /index.html 200

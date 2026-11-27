@@ -1,0 +1,13 @@
+{
+  "name": "PleyApp",
+  "short_name": "PleyApp",
+  "description": "Discover apps and games on PleyApp.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#0b57d0",
+  "icons": [
+    { "src": "/data/pleyapp-logo.jpg", "sizes": "512x512", "type": "image/jpeg", "purpose": "any" }
+  ]
+}
