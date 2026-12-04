@@ -5,15 +5,7 @@
   "use strict";
   var P = Pley;
 
-  var firebaseConfig = {
-    apiKey: "AIzaSyDdxfh97y3ggarcSw_5o7Galr-lPxT5ps8",
-    authDomain: "pleyapp-cb89c.firebaseapp.com",
-    databaseURL: "https://pleyapp-cb89c-default-rtdb.firebaseio.com",
-    projectId: "pleyapp-cb89c",
-    storageBucket: "pleyapp-cb89c.firebasestorage.app",
-    messagingSenderId: "182013276370",
-    appId: "1:182013276370:web:40f49b9f8ed44c1f0b7d0b"
-  };
+  var firebaseConfig = window.__PLEY_FIREBASE_CONFIG__ || {};
 
   var VAPID = (P.config.push && P.config.push.vapidKey) || "";
   var KEY = {
@@ -67,7 +59,7 @@
   }
 
   function init() {
-    if (!window.firebase || !firebase.database) {
+    if (!window.firebase || !firebase.database || !firebaseConfig.apiKey || !firebaseConfig.databaseURL || !firebaseConfig.projectId) {
       setStatus("offline");
       markReady();
       return;
@@ -349,21 +341,26 @@
   function currentUser() { return auth && auth.currentUser; }
   function isMember() { var u = currentUser(); return !!(u && !u.isAnonymous); }
   function authState(fn) { if (auth) auth.onAuthStateChanged(fn); }
-  function signInEmail(email, password) { return auth.signInWithEmailAndPassword(email, password); }
+  function requireAuthInstance() {
+    if (!auth) return Promise.reject(new Error("Firebase authentication is not configured."));
+    return null;
+  }
+  function signInEmail(email, password) { return requireAuthInstance() || auth.signInWithEmailAndPassword(email, password); }
   function createEmail(email, password, name) {
-    return auth.createUserWithEmailAndPassword(email, password).then(function (cred) {
+    return requireAuthInstance() || auth.createUserWithEmailAndPassword(email, password).then(function (cred) {
       return cred.user.updateProfile({ displayName: name || email.split("@")[0] }).then(function () { return cred; });
     });
   }
   function signInGoogle() {
+    if (!auth) return requireAuthInstance();
     var provider = new firebase.auth.GoogleAuthProvider();
     return auth.signInWithPopup(provider).catch(function (err) {
       if (err.code === "auth/popup-blocked" || err.code === "auth/operation-not-supported-in-this-environment") return auth.signInWithRedirect(provider);
       throw err;
     });
   }
-  function resetPassword(email) { return auth.sendPasswordResetEmail(email); }
-  function signOut() { return auth.signOut(); }
+  function resetPassword(email) { return requireAuthInstance() || auth.sendPasswordResetEmail(email); }
+  function signOut() { return requireAuthInstance() || auth.signOut(); }
   function reauthenticateForDelete(password) {
     var u = currentUser();
     if (!u || u.isAnonymous) return Promise.reject(new Error("no-member"));

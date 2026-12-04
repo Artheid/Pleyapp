@@ -1,0 +1,19 @@
+{
+  "name": "pleyapp",
+  "version": "1.0.0",
+  "description": "Discover apps and games on PleyApp.",
+  "private": true,
+  "main": "server.js",
+  "scripts": {
+    "dev": "node server.js",
+    "start": "node server.js",
+    "build": "node -e \"const fs=require('fs');if(!fs.existsSync('public/index.html'))process.exit(1);console.log('Static site ready');\"",
+    "lint": "node --check server.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

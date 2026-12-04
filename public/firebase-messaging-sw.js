@@ -10,17 +10,12 @@ var SHELL = [
 
 var messaging = null;
 try {
+  importScripts("/js/firebase-config.js");
   importScripts("https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js");
   importScripts("https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js");
-  if (self.firebase && !firebase.apps.length) {
-    firebase.initializeApp({
-      apiKey: "AIzaSyDdxfh97y3ggarcSw_5o7Galr-lPxT5ps8",
-      authDomain: "pleyapp-cb89c.firebaseapp.com",
-      projectId: "pleyapp-cb89c",
-      storageBucket: "pleyapp-cb89c.firebasestorage.app",
-      messagingSenderId: "182013276370",
-      appId: "1:182013276370:web:40f49b9f8ed44c1f0b7d0b"
-    });
+  var cfg = self.__PLEY_FIREBASE_CONFIG__ || {};
+  if (self.firebase && cfg.apiKey && cfg.projectId && !firebase.apps.length) {
+    firebase.initializeApp(cfg);
     if (firebase.messaging) {
       messaging = firebase.messaging();
       messaging.onBackgroundMessage(function (payload) {
