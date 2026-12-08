@@ -1,6 +1,6 @@
 /**
- * Generates public/js/firebase-config.js from environment variables for static hosts
- * such as Cloudflare Workers (pleyapp.artheid.workers.dev) and GitHub Pages.
+ * Generates public/js/firebase-config.js from environment variables during CI / Cloudflare
+ * static builds while keeping local AI Studio builds clean without writing keys to disk.
  */
 const fs = require("fs");
 const path = require("path");
@@ -10,21 +10,40 @@ const outFile = path.join(root, "public", "js", "firebase-config.js");
 const indexFile = path.join(root, "public", "index.html");
 const notFoundFile = path.join(root, "public", "404.html");
 const strict = process.argv.includes("--strict");
+const shouldWrite = !!(
+  process.argv.includes("--write") ||
+  process.env.CI ||
+  process.env.WORKERS_CI ||
+  process.env.CF_PAGES ||
+  process.env.GITHUB_ACTIONS
+);
+
+if (!fs.existsSync(indexFile)) {
+  console.error("Missing public/index.html");
+  process.exit(1);
+}
+
+function clean(v) {
+  return String(v || "").trim().replace(/^(['"])(.*)\1$/, "$2").trim();
+}
 
 const cfg = {
-  apiKey: process.env.FIREBASE_API_KEY || "",
-  authDomain: process.env.FIREBASE_AUTH_DOMAIN || "",
-  databaseURL: process.env.FIREBASE_DATABASE_URL || "",
-  projectId: process.env.FIREBASE_PROJECT_ID || "",
-  storageBucket: process.env.FIREBASE_STORAGE_BUCKET || "",
-  messagingSenderId: process.env.FIREBASE_MESSAGING_SENDER_ID || "",
-  appId: process.env.FIREBASE_APP_ID || "",
-  vapidKey: process.env.FIREBASE_VAPID_KEY || ""
+  apiKey: clean(process.env.FIREBASE_API_KEY),
+  authDomain: clean(process.env.FIREBASE_AUTH_DOMAIN),
+  databaseURL: clean(process.env.FIREBASE_DATABASE_URL),
+  projectId: clean(process.env.FIREBASE_PROJECT_ID),
+  storageBucket: clean(process.env.FIREBASE_STORAGE_BUCKET),
+  messagingSenderId: clean(process.env.FIREBASE_MESSAGING_SENDER_ID),
+  appId: clean(process.env.FIREBASE_APP_ID),
+  vapidKey: clean(process.env.FIREBASE_VAPID_KEY)
 };
 
-if (fs.existsSync(indexFile)) {
-  fs.copyFileSync(indexFile, notFoundFile);
+if (!shouldWrite) {
+  console.log("Static site ready");
+  process.exit(0);
 }
+
+fs.copyFileSync(indexFile, notFoundFile);
 
 if (!cfg.apiKey || !cfg.databaseURL || !cfg.projectId) {
   const msg = "FIREBASE_API_KEY, FIREBASE_DATABASE_URL, or FIREBASE_PROJECT_ID not set at build time; keeping fallback for runtime Worker injection.";

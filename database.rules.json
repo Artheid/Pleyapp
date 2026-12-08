@@ -7,8 +7,8 @@
       }
     },
     "stats": {
+      ".read": true,
       "$appId": {
-        ".read": true,
         "views": {
           ".write": true,
           ".validate": "newData.isNumber() && ((!data.exists() && newData.val() === 1) || (data.exists() && newData.val() === data.val() + 1))"
@@ -38,9 +38,9 @@
       }
     },
     "daily": {
+      ".read": true,
       "$day": {
         "$appId": {
-          ".read": true,
           "views": {
             ".write": true,
             ".validate": "newData.isNumber() && ((!data.exists() && newData.val() === 1) || (data.exists() && newData.val() === data.val() + 1))"
