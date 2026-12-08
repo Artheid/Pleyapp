@@ -2,13 +2,14 @@
   "name": "pleyapp",
   "main": "worker.js",
   "compatibility_date": "2026-11-27",
+  "keep_vars": true,
+  "build": {
+    "command": "node scripts/build-static.js"
+  },
   "assets": {
     "directory": "./public",
     "binding": "ASSETS",
     "not_found_handling": "single-page-application",
-    "run_worker_first": [
-      "/js/firebase-config.js",
-      "/dash/*"
-    ]
+    "run_worker_first": true
   }
 }

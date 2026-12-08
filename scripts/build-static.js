@@ -9,6 +9,7 @@ const root = path.resolve(__dirname, "..");
 const outFile = path.join(root, "public", "js", "firebase-config.js");
 const indexFile = path.join(root, "public", "index.html");
 const notFoundFile = path.join(root, "public", "404.html");
+const strict = process.argv.includes("--strict");
 
 const cfg = {
   apiKey: process.env.FIREBASE_API_KEY || "",
@@ -21,11 +22,18 @@ const cfg = {
   vapidKey: process.env.FIREBASE_VAPID_KEY || ""
 };
 
+if (fs.existsSync(indexFile)) {
+  fs.copyFileSync(indexFile, notFoundFile);
+}
+
 if (!cfg.apiKey || !cfg.databaseURL || !cfg.projectId) {
-  console.error(
-    "Missing required FIREBASE_API_KEY, FIREBASE_DATABASE_URL, or FIREBASE_PROJECT_ID environment variables."
-  );
-  process.exit(1);
+  const msg = "FIREBASE_API_KEY, FIREBASE_DATABASE_URL, or FIREBASE_PROJECT_ID not set at build time; keeping fallback for runtime Worker injection.";
+  if (strict) {
+    console.error(msg);
+    process.exit(1);
+  }
+  console.log(msg);
+  process.exit(0);
 }
 
 fs.writeFileSync(
@@ -33,9 +41,5 @@ fs.writeFileSync(
   `(typeof self !== "undefined" ? self : window).__PLEY_FIREBASE_CONFIG__ = ${JSON.stringify(cfg)};\n`,
   "utf8"
 );
-
-if (fs.existsSync(indexFile)) {
-  fs.copyFileSync(indexFile, notFoundFile);
-}
 
 console.log("Generated public/js/firebase-config.js for static deployment.");
