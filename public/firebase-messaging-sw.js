@@ -1,5 +1,5 @@
 /* PleyApp service worker: network-first shell cache with optional FCM support. */
-var CACHE = "pley-v11";
+var CACHE = "pley-v12";
 var SHELL = [
   "/", "/index.html", "/manifest.json",
   "/pwa-192x192.png", "/pwa-512x512.png", "/pwa-maskable-512x512.png", "/apple-touch-icon.png",
