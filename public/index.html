@@ -3,19 +3,28 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>PleyApp</title>
-  <meta name="description" content="Discover apps and games on PleyApp.">
+  <title>PleyApp – Official Android Apps, Tools &amp; Entertainment Store</title>
+  <meta name="description" content="Discover and download verified Android apps, emergency tools, utilities, and live entertainment directly from Artheid Studio on PleyApp.">
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
   <meta name="theme-color" content="#ffffff">
+  <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="PleyApp">
   <meta property="og:site_name" content="PleyApp">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="PleyApp">
-  <meta property="og:description" content="Discover apps and games on PleyApp.">
-  <meta name="twitter:card" content="summary">
+  <meta property="og:title" content="PleyApp – Official Android Apps, Tools &amp; Entertainment Store">
+  <meta property="og:description" content="Discover and download verified Android apps, emergency tools, utilities, and live entertainment directly from Artheid Studio on PleyApp.">
+  <meta property="og:image" content="/data/pleyapp-logo.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="PleyApp – Official Android Apps, Tools &amp; Entertainment Store">
+  <meta name="twitter:description" content="Discover and download verified Android apps, emergency tools, utilities, and live entertainment directly from Artheid Studio on PleyApp.">
+  <meta name="twitter:image" content="/data/pleyapp-logo.jpg">
   <link rel="canonical" href="https://pleyapp.artheid.workers.dev/">
   <link rel="manifest" href="/manifest.json">
-  <link rel="icon" href="/data/pleyapp-logo.jpg">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="icon" href="/pwa-192x192.png" type="image/png">
+  <!--SSR_JSONLD-->
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -26,6 +35,7 @@
   <link rel="stylesheet" href="/css/pages.css">
   <link rel="stylesheet" href="/css/reviews.css">
   <link rel="stylesheet" href="/css/account.css">
+  <link rel="stylesheet" href="/css/admin.css">
   <link rel="stylesheet" href="/css/responsive.css">
 </head>
 <body>
@@ -39,40 +49,25 @@
     </div>
   </div>
 
-  <!-- Top bar -->
+  <!-- Top bar (clean Play Store header without profile button; profile moved to native nav) -->
   <header class="top">
     <div class="wrap top__bar">
-      <div class="brand">
+      <a href="/" class="brand" data-action="go-home">
         <span class="brand__logo" id="brand-logo"></span>
-        <span id="brand-name"></span>
-      </div>
+        <span id="brand-name">PleyApp</span>
+      </a>
       <span class="status is-connecting" id="status"><i></i><em>Connecting...</em></span>
-      <button class="account-trigger" id="account-trigger" data-action="account-open" aria-label="Profile" title="Profile"><span class="ac-avatar ac-avatar--blank">G</span></button>
     </div>
   </header>
 
-  <!-- Main content (tab render hoy JS theke) -->
-  <main class="wrap" id="main"></main>
+  <!-- Offline notice banner -->
+  <div class="offline-bar" id="offline-bar" role="status" hidden>Offline mode — showing cached catalog</div>
 
-  <!-- Bottom tabs -->
-  <nav class="tabbar" id="tabbar" aria-label="Main"></nav>
+  <!-- Main content (SSR crawlable content for search/AdSense bots; hydrated by JS) -->
+  <main class="wrap" id="main"><!--SSR_MAIN--></main>
 
-  <!-- Search -->
-  <section class="search" id="search" aria-label="Search">
-    <div class="wrap">
-      <div class="search__bar">
-        <button class="icon-btn" data-action="close-search" aria-label="Back">
-          <svg class="icon-svg" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>
-        </button>
-        <label class="search__box">
-          <svg class="icon-svg icon-svg--sm" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4.5-4.5"/></svg>
-          <input id="search-input" type="search" autocomplete="off">
-        </label>
-      </div>
-      <div class="chips" id="search-chips"></div>
-      <div id="search-results"></div>
-    </div>
-  </section>
+  <!-- Native 4-tab Bottom Navigation: Apps | Games | Search | Profile -->
+  <nav class="tabbar" id="tabbar" aria-label="Primary navigation"></nav>
 
   <!-- App preview -->
   <section class="preview" id="preview" aria-label="App details"></section>
@@ -82,6 +77,9 @@
 
   <!-- Account and information routes -->
   <section class="page account-page" id="account-page" aria-label="Account and information"></section>
+
+  <!-- Protected Admin Studio (/admin/) -->
+  <section class="page admin-page" id="admin-page" aria-label="PleyApp Studio Admin"></section>
 
   <!-- Share sheet -->
   <div class="sheet-overlay" id="share-sheet">
@@ -93,9 +91,6 @@
 
   <!-- Screenshot viewer -->
   <div class="viewer" id="viewer" aria-label="Screenshots"></div>
-
-  <!-- Sticky install bar (app page, phone) -->
-  <div class="pv-bar" id="pv-bar"></div>
 
   <div class="toast" id="toast" role="status"></div>
 
@@ -119,6 +114,8 @@
   <script src="/js/preview.js"></script>
   <script src="/js/reviews.js"></script>
   <script src="/js/account.js"></script>
+  <script src="/js/pwa.js"></script>
+  <script src="/js/admin.js"></script>
   <script src="/js/app.js"></script>
 </body>
 </html>

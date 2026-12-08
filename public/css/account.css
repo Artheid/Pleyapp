@@ -9,6 +9,7 @@
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
+    color-scheme: dark;
     --brand: #8ab4f8 !important;
     --brand-2: #aecbfa !important;
     --brand-soft: rgba(138, 180, 248, .14);
@@ -17,6 +18,7 @@
   }
 }
 :root[data-theme="dark"] {
+  color-scheme: dark;
   --bg: #111820;
   --surface: #1d2735;
   --text: #e8eef7;
@@ -25,8 +27,10 @@
   --brand: #8ab4f8 !important;
   --brand-2: #aecbfa !important;
   --brand-soft: rgba(138, 180, 248, .14);
+  --shadow: 0 2px 12px rgba(0, 0, 0, .45);
 }
 :root[data-theme="light"] {
+  color-scheme: light;
   --bg: #fff;
   --surface: #f6f8fc;
   --text: #202124;
@@ -39,12 +43,11 @@
 
 /* Header controls */
 .top { border-bottom: 1px solid var(--line); box-shadow: 0 1px 5px rgba(20, 40, 70, .04); }
-.top__bar { min-height: 64px; gap: 12px; }
-.brand { min-width: 0; gap: 10px; }
+.top__bar { min-height: 60px; gap: 12px; }
+.brand { min-width: 0; gap: 10px; color: var(--text); text-decoration: none; }
 .brand #brand-name { font-size: 19px; font-weight: 700; letter-spacing: -.25px; }
 .brand__logo { border-radius: 10px; overflow: hidden; }
-.account-trigger { width: 42px; height: 42px; flex: 0 0 42px; border: 1px solid var(--line); border-radius: 50%; display: grid; place-items: center; background: var(--surface); }
-.account-trigger:focus-visible, button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible, textarea:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible, textarea:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
 .status { margin-left: auto; }
 
 /* Global store UI: remove excessive decoration and make touch targets consistent. */
@@ -67,8 +70,7 @@
 #account-page.is-open { transform: none; visibility: visible; }
 body.account-open { overflow: hidden; }
 body.account-open .top, body.account-open #main, body.account-open #tabbar,
-body.account-open #preview, body.account-open #reviews-page, body.account-open #search,
-body.account-open #pv-bar { display: none !important; }
+body.account-open #preview, body.account-open #reviews-page { visibility: hidden !important; pointer-events: none !important; }
 .ac-page { min-height: 100dvh; padding: max(12px, env(safe-area-inset-top)) 0 max(28px, env(safe-area-inset-bottom)); }
 .ac-page__top { position: sticky; top: 0; z-index: 2; display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; gap: 12px; min-height: 62px; padding: 8px max(16px, calc((100vw - 900px)/2)); background: color-mix(in srgb, var(--bg) 94%, transparent); border-bottom: 1px solid var(--line); backdrop-filter: blur(14px); }
 .ac-page__top h1 { font-size: 19px; font-weight: 700; letter-spacing: -.25px; }
@@ -131,17 +133,43 @@ body.account-open #pv-bar { display: none !important; }
 .ac-review-stars { color: var(--star); font-size: 12px; }
 .ac-review-row > strong { color: var(--muted); font-size: 22px; font-weight: 400; }
 
-/* Profile menu */
-.profile-menu { width: min(360px, calc(100vw - 24px)); padding: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--text); border-radius: 18px; box-shadow: 0 14px 42px rgba(20, 35, 55, .2); }
-.profile-menu__head { padding: 9px 8px 14px; }
-.profile-menu .ac-row { min-height: 44px; padding: 10px 9px; border-radius: 10px; border-top: 0; font-size: 14px; }
-.profile-menu .ac-row:hover { background: var(--surface); }
-.profile-menu .ac-row.is-danger { color: var(--danger); }
+/* Native Profile Tab */
+.profile-tab {
+  display: grid;
+  gap: 14px;
+  padding-top: 16px;
+  padding-bottom: 12px;
+}
+
+.profile-signin-btn {
+  width: min(100%, 280px);
+  margin-top: 6px;
+}
+
+.profile-sec-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+
+.profile-sec-head h3 {
+  margin-bottom: 0;
+}
+
+.profile-theme-row {
+  padding-top: 6px;
+  padding-bottom: 12px;
+}
+
+.ac-page-row {
+  color: var(--text);
+  text-decoration: none;
+}
 
 @media (min-width: 840px) {
   .ac-page__body { margin-top: 30px; }
   .ac-profile-card { padding: 34px 20px; }
-  .profile-menu { right: max(18px, calc((100vw - 1100px)/2)); }
 }
 @media (max-width: 520px) {
   .ac-page__body { width: calc(100% - 24px); margin-top: 12px; }

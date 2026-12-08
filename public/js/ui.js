@@ -46,14 +46,14 @@
 
   function ratingText(appId) {
     var s = liveStat(appId);
-    return (s.rating == null ? "0.0" : (s.rating * 2).toFixed(1)) + "/10.0 ★";
+    return (s.rating == null ? "0.0" : s.rating.toFixed(1)) + " ★";
   }
 
   function primaryLink(app, cls) {
     var download = safeUrl(app.downloadUrl, false);
     var play = safeUrl(app.playUrl, false);
     if (download) {
-      return '<a class="' + cls + '" href="' + esc(download) + '" target="_blank" rel="noopener noreferrer" ' +
+      return '<a class="' + cls + '" href="' + esc(download) + '" download rel="noopener noreferrer" ' +
         'data-track="download" data-id="' + esc(app.id) + '">' +
         Pley.art.uiIcon("download") + '<span>' + esc(t("download")) + '</span></a>';
     }
@@ -65,17 +65,17 @@
     return "";
   }
 
-  function appRow(app) {
-    var s = liveStat(app.id);
+  function appRow(app, rank) {
     var meta = [
-      (s.rating == null ? "0.0" : (s.rating * 2).toFixed(1)) + "/10.0 ★",
+      ratingText(app.id),
       app.size,
       app.category
     ].filter(Boolean);
     return '<div class="app-row" data-action="open-app" data-id="' + esc(app.id) + '">' +
+        (rank != null ? '<span class="app-rank">' + rank + '</span>' : '') +
         Pley.art.appIcon(app, 56) +
         '<div class="app-row__text">' +
-          '<b>' + esc(app.name) + '</b>' + updatedBadge(app) +
+          '<b>' + esc(app.name) + '</b>' +
           (app.developer ? '<small>' + esc(app.developer) + '</small>' : '') +
           '<div class="app-row__meta">' +
             meta.map(function (m) { return '<span>' + esc(m) + '</span>'; }).join("") +
@@ -236,11 +236,54 @@
     toastTimer = setTimeout(function () { el.classList.remove("is-show"); }, 2200);
   }
 
+  var dlTimers = [];
+  function clearDlTimers() {
+    while (dlTimers.length) clearTimeout(dlTimers.pop());
+  }
+  function openDownloadHelper(app) {
+    if (!app) return;
+    clearDlTimers();
+    var dl = safeUrl(app.downloadUrl, false);
+    if (!dl) return;
+    showSheet(
+      '<div class="dl-helper">' +
+        '<div class="dl-helper__head">' +
+          Pley.art.appIcon(app, 52) +
+          '<div><h3>' + esc(app.name) + '</h3>' +
+          '<small>' + esc([app.version, app.size, app.android ? "Android " + app.android : ""].filter(Boolean).join(" · ")) + '</small></div>' +
+        '</div>' +
+        '<div class="dl-helper__bar"><i id="dl-progress-fill" style="width:24%"></i></div>' +
+        '<p class="dl-helper__status" id="dl-status-text">Starting APK download from verified release…</p>' +
+        (app.sha256 ? '<div class="dl-helper__hash"><span>SHA-256: <code>' + esc(app.sha256.slice(0, 20)) + '…</code></span><button type="button" class="btn-sm is-alt" data-action="copy-hash" data-value="' + esc(app.sha256) + '">Copy</button></div>' : '') +
+        '<div class="dl-helper__steps">' +
+          '<b>How to install on Android:</b>' +
+          '<ol><li>Open the downloaded <code>.apk</code> file from browser notifications.</li><li>If asked, allow <b>Install unknown apps</b> for your browser.</li><li>Tap <b>Install</b> to finish setup.</li></ol>' +
+        '</div>' +
+        '<div class="dl-helper__btns">' +
+          '<a class="btn-block" href="' + esc(dl) + '" download rel="noopener noreferrer">Download again</a>' +
+          '<button type="button" class="btn-block is-alt" data-action="dl-helper-close">Done</button>' +
+        '</div>' +
+      '</div>'
+    );
+    dlTimers.push(setTimeout(function () {
+      var fill = document.getElementById("dl-progress-fill");
+      var txt = document.getElementById("dl-status-text");
+      if (fill) fill.style.width = "68%";
+      if (txt) txt.textContent = "Downloading package (" + (app.size || "APK") + ")…";
+    }, 350));
+    dlTimers.push(setTimeout(function () {
+      var fill = document.getElementById("dl-progress-fill");
+      var txt = document.getElementById("dl-status-text");
+      if (fill) fill.style.width = "100%";
+      if (txt) txt.textContent = "Download started! Check your device Downloads folder.";
+    }, 1150));
+  }
+
   function lockScroll(on) { document.body.classList.toggle("is-locked", !!on); }
 
   Pley.ui = {
     fmtDate: fmtDate, openOverlay: openOverlay, closeOverlay: closeOverlay, handlePop: handlePop,
-    showSheet: showSheet, closeSheet: closeSheet, isSheetOpen: isSheetOpen,
+    showSheet: showSheet, closeSheet: closeSheet, isSheetOpen: isSheetOpen, openDownloadHelper: openDownloadHelper,
     relTime: relTime, isRecent: isRecent, updatedBadge: updatedBadge,
     esc: esc, t: t, assetUrl: assetUrl, safeUrl: safeUrl, compact: compact, liveStat: liveStat,
     ratingText: ratingText, primaryLink: primaryLink, appRow: appRow,

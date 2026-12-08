@@ -1,0 +1,17 @@
+User-agent: *
+Allow: /
+Disallow: /account/
+Disallow: /dash/
+
+User-agent: Googlebot
+Allow: /
+Disallow: /account/
+Disallow: /dash/
+
+User-agent: Mediapartners-Google
+Allow: /
+
+User-agent: AdsBot-Google
+Allow: /
+
+Sitemap: https://pleyapp.artheid.workers.dev/sitemap.xml

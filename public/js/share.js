@@ -41,7 +41,7 @@
   function hideSheet() {
     sheetOpen = false;
     document.getElementById("share-sheet").classList.remove("is-open");
-    if (!P.state.openId && !P.search.isOpen()) ui.lockScroll(false);
+    if (!P.state.openId) ui.lockScroll(false);
   }
   function showSheet(url, title) {
     document.getElementById("share-body").innerHTML = sheetHtml(url, title);

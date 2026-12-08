@@ -10,7 +10,7 @@
 
   var P = Pley, ui = P.ui, t = ui.t, esc = ui.esc;
 
-  var data = { appId: null, list: [], votes: {}, loaded: false };
+  var data = { appId: null, list: [], votes: {}, myReview: null, loaded: false };
   var stops = [], uses = {};
   var expanded = {};
   var state = { filter: 0, sort: "helpful" };
@@ -39,7 +39,7 @@
   // ---------- Live data (ek listener, preview + page share kore) ----------
   function stopListening() {
     stops.splice(0).forEach(function (fn) { fn(); });
-    data.appId = null; data.list = []; data.votes = {}; data.loaded = false;
+    data.appId = null; data.list = []; data.votes = {}; data.myReview = null; data.loaded = false;
   }
   function use(name, appId) {
     uses[name] = true;
@@ -48,6 +48,13 @@
     data.appId = appId;
     stops.push(P.live.listReviews(appId, function (rows) { data.list = rows; data.loaded = true; repaint(); }));
     stops.push(P.live.listVotes(appId, function (v) { data.votes = v; repaint(); }));
+    if (P.live.getMyAppReview) {
+      P.live.getMyAppReview(appId).then(function (mine) {
+        if (data.appId !== appId) return;
+        data.myReview = mine;
+        repaint();
+      });
+    }
   }
   function release(name) {
     delete uses[name];
@@ -59,7 +66,7 @@
     var u = myUid();
     if (!u) return null;
     for (var i = 0; i < data.list.length; i++) if (data.list[i].id === u) return data.list[i];
-    return null;
+    return data.myReview && data.myReview.id === u ? data.myReview : null;
   }
   function helpfulCount(rid) {
     var v = data.votes[rid] || {}, n = 0;
@@ -73,9 +80,10 @@
 
   function sorted(mode) {
     var rows = data.list.slice();
-    if (mode === "high") rows.sort(function (a, b) { return b.stars - a.stars || b.time - a.time; });
-    else if (mode === "low") rows.sort(function (a, b) { return a.stars - b.stars || b.time - a.time; });
-    else if (mode === "helpful") rows.sort(function (a, b) { return helpfulCount(b.id) - helpfulCount(a.id) || b.time - a.time; });
+    if (mode === "new") rows.sort(function (a, b) { return (b.time || 0) - (a.time || 0); });
+    else if (mode === "high") rows.sort(function (a, b) { return b.stars - a.stars || (b.time || 0) - (a.time || 0); });
+    else if (mode === "low") rows.sort(function (a, b) { return a.stars - b.stars || (b.time || 0) - (a.time || 0); });
+    else if (mode === "helpful") rows.sort(function (a, b) { return helpfulCount(b.id) - helpfulCount(a.id) || (b.time || 0) - (a.time || 0); });
     return rows;
   }
 
@@ -114,7 +122,7 @@
       (r.reply && r.reply.text
         ? '<div class="rv-reply"><b>' + esc(t("devReply")) + '</b><small>' + esc(ui.fmtDate(r.reply.time)) + '</small><p>' + esc(r.reply.text) + '</p></div>'
         : '') +
-      (n > 0 ? '<small class="rv-count">' + esc(t("helpfulCount", { n: ui.compact(n) })) + '</small>' : '') +
+      (n > 0 ? '<small class="rv-count">' + esc(n === 1 ? t("helpfulSingle") : t("helpfulCount", { n: ui.compact(n) })) + '</small>' : '') +
       vote +
     '</article>';
   }
@@ -129,10 +137,11 @@
       return '<div class="rv-bar"><span>' + n + '★</span><div class="rv-bar__track"><i style="width:' +
         Math.round(count / max * 100) + '%"></i></div><small>' + esc(ui.compact(count)) + '</small><small>' + percent + '%</small></div>';
     }).join("");
+    var score = s.rating == null ? 0 : s.rating;
     return '<div class="rv-sum">' +
-      '<div class="rv-sum__left"><div class="rv-big">' + ((s.rating == null ? 0 : s.rating * 2).toFixed(1) + "/10.0") + '</div>' +
-        P.art.starRow10(s.rating == null ? 0 : s.rating * 2, 12) +
-        '<small>' + esc(ui.compact(totalRatings)) + " " + esc(t("ratings")) + '</small></div>' +
+      '<div class="rv-sum__left"><div class="rv-big">' + score.toFixed(1) + '</div>' +
+        P.art.starRow(score, 15) +
+        '<small>' + esc(ui.compact(totalRatings)) + " " + esc(totalRatings === 1 ? t("ratingSingle") : t("ratings")) + '</small></div>' +
       '<div class="rv-bars">' + bars + '</div></div>';
   }
 
@@ -143,7 +152,9 @@
       stars += '<button class="rv-rate__star" data-action="rv-write" data-value="' + i + '" aria-label="' + i + ' star">' +
         P.art.star(i <= my ? 1 : 0, 34) + '</button>';
     }
-    return '<div class="rv-rate"><b>' + esc(t("rateThis")) + '</b><small>' + esc(t("tellOthers")) + '</small>' +
+    var heading = my ? "Your rating: " + my + " ★" : t("rateThis");
+    var sub = my ? "Tap a star to update your rating or add a written review" : t("tellOthers");
+    return '<div class="rv-rate"><b>' + esc(heading) + '</b><small>' + esc(sub) + '</small>' +
       '<div class="rv-rate__stars">' + stars + '</div></div>';
   }
 
@@ -228,6 +239,9 @@
     el.classList.add("is-open");
     el.scrollTop = 0;
     ui.lockScroll(true);
+    document.title = t("reviewsPage") + " - " + app.name + " - " + (P.config.site.name || "PleyApp");
+    var canonical = document.querySelector('link[rel="canonical"]');
+    if (canonical) canonical.href = P.urlFor(app) + "reviews/";
     paintPage();
   }
 
@@ -238,6 +252,10 @@
     pageEl().classList.remove("is-open");
     release("page");
     ui.lockScroll(!!P.state.openId);
+    var app = P.state.openId ? P.find(P.state.openId) : null;
+    document.title = app ? (app.name + " - " + (P.config.site.name || "PleyApp")) : (P.config.site.name || "PleyApp");
+    var canonical = document.querySelector('link[rel="canonical"]');
+    if (canonical) canonical.href = app ? P.urlFor(app) : (location.origin + "/");
   }
 
   // Back arrow
@@ -330,8 +348,12 @@
     var mine = mineReview();
     draft.stars = stars || (mine ? mine.stars : P.live.myRating(data.appId)) || 5;
     draft.edit = !!mine;
+    var currentUser = P.live.currentUser();
     var name = mine ? (mine.name || "") : "";
-    if (!mine) { try { name = localStorage.getItem("pley.name") || ""; } catch (e) { /* optional */ } }
+    if (!mine) {
+      try { name = localStorage.getItem("pley.name") || ""; } catch (e) { /* optional */ }
+      if (!name && currentUser && currentUser.displayName) name = currentUser.displayName;
+    }
     var text = mine ? (mine.text || "") : "";
     ui.showSheet(
       '<div class="rv-write">' +
@@ -356,7 +378,8 @@
     if (busy) return;
     var text = (document.getElementById("rv-text").value || "").trim();
     var currentUser = P.live.currentUser();
-    var name = (currentUser && currentUser.displayName) || (document.getElementById("rv-name").value || "").trim();
+    var typedName = (document.getElementById("rv-name").value || "").trim();
+    var name = typedName || (currentUser && currentUser.displayName) || "";
     var btn = document.getElementById("rv-post");
     var appId = data.appId;
 
@@ -364,7 +387,7 @@
     busy = true;
     btn.disabled = true;
     btn.textContent = t("posting");
-    if (name) { try { localStorage.setItem("pley.name", name); } catch (e) { /* optional */ } }
+    if (typedName) { try { localStorage.setItem("pley.name", typedName); } catch (e) { /* optional */ } }
 
     var job;
     if (!text) job = P.live.rate(appId, draft.stars).then(function (ok) { if (!ok) throw new Error("fail"); return "rated"; });
@@ -377,7 +400,8 @@
       ui.closeSheet();
       P.refresh();
     }).catch(function (err) {
-      ui.toast(err && err.message === "nouid" ? t("errAuth") : t("errSave"));
+      var msg = err && err.message ? err.message : "";
+      ui.toast(msg === "nouid" ? t("errAuth") : /permission/i.test(msg) ? t("errPermission") : t("errSave"));
       btn.disabled = false;
       btn.textContent = t("postBtn");
     }).then(function () { busy = false; });

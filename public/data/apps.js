@@ -1,9 +1,8 @@
 /**
  * apps.js — App list (Artheid Studio er real info theke).
  *
- * Notun app add korte: ekta object copy kore value bodlan.
+ * Notun app add korte: ekta object copy kore value bodlan (ba /admin/ theke publish korun).
  * Je field er value nei, null rakhun. Page e dekhabe na.
- * assets/ er path (jemon "assets/besd-1.jpg") build e nijer moddhe jor hoy.
  */
 window.PLEY_APPS = [
   /* Artheid Besd App */
@@ -12,6 +11,10 @@ window.PLEY_APPS = [
     name: "BESD",
     developer: "Artheid Studio",
     category: "Emergency",
+    collection: "Essential Utilities",
+    verified: true,
+    sha256: null,
+    permissions: ["Phone dialer intent", "Offline local database", "No internet required"],
     downloadUrl: "https://github.com/Artheid/Pleyapp/releases/download/Besd/besd.apk",
     playUrl: null,
     size: "10 MB",
@@ -30,17 +33,30 @@ window.PLEY_APPS = [
       "/assets/besd-5.jpg"
     ],
     shortDescription: "Bangladesh Emergency Service & Directory.",
-    description: "Bangladesh Emergency Service & Directory (BESD) - all Bangladesh government hotline numbers and emails in one place.",
+    description: "Bangladesh Emergency Service & Directory (BESD) brings all Bangladesh government emergency hotline numbers, rescue services, and official contact emails together in one fast offline directory.",
     tags: ["emergency", "government", "phone"],
-    whatsNew: null
+    whatsNew: "v2.0.0: Updated emergency directory numbers and improved offline lookup.",
+    releases: [
+      {
+        version: "v2.0.0",
+        date: "2026-10-01",
+        size: "10 MB",
+        notes: "Updated emergency directory numbers and improved offline lookup.",
+        downloadUrl: "https://github.com/Artheid/Pleyapp/releases/download/Besd/besd.apk"
+      }
+    ]
   },
-  
-   /* Artheid PhotoLock App */
+
+  /* Artheid PhotoLock App */
   {
     id: "photolock",
     name: "PhotoLock",
     developer: "Artheid Studio",
     category: "Tools",
+    collection: "Essential Utilities",
+    verified: true,
+    sha256: null,
+    permissions: ["Device storage access", "Offline encrypted vault", "No cloud upload"],
     downloadUrl: "https://github.com/Artheid/Pleyapp/releases/download/Lock/PhotoLock.apk",
     playUrl: null,
     size: "24 MB",
@@ -58,17 +74,30 @@ window.PLEY_APPS = [
       "/assets/photolock-3.jpg"
     ],
     shortDescription: "Lock your photos with a password so no one else can see them.",
-    description: "Lock your photos with a password so no one else can see them.",
+    description: "Keep your private photos safe on your device with PhotoLock. Protect personal albums behind a password lock that works completely offline without uploading your images.",
     tags: ["Lock", "photo", "Offline"],
-    whatsNew: null
+    whatsNew: "v1.0: Initial release with offline password-protected photo vault.",
+    releases: [
+      {
+        version: "1.0",
+        date: "2026-09-30",
+        size: "24 MB",
+        notes: "Initial release with offline password-protected photo vault.",
+        downloadUrl: "https://github.com/Artheid/Pleyapp/releases/download/Lock/PhotoLock.apk"
+      }
+    ]
   },
-  
+
   /* Artheid Weather app */
   {
     id: "weather",
-    name: "Weather",
+    name: "Artheid Weather",
     developer: "Artheid Studio",
     category: "Tools",
+    collection: "Essential Utilities",
+    verified: true,
+    sha256: null,
+    permissions: ["Approximate location", "Network access", "Notifications"],
     downloadUrl: "https://github.com/Artheid/Pleyapp/releases/download/Weather/ArtheidWeather.apk",
     playUrl: null,
     size: "20 MB",
@@ -87,18 +116,31 @@ window.PLEY_APPS = [
       "/assets/weather-4.jpg",
       "/assets/weather-5.jpg"
     ],
-    shortDescription: "Artheid Weather Alert in earthquake time, see your area AQI and Temperature.",
-    description: "Artheid Weather Alert in earthquake time, see your area AQI and Temperature.",
+    shortDescription: "Earthquake alerts, local AQI, and live temperature updates.",
+    description: "Stay prepared with Artheid Weather. Get timely earthquake alerts, monitor air quality index (AQI) in your area, and check real-time local temperature conditions in a clean interface.",
     tags: ["Alert", "AQI", "Weather", "Earthquake"],
-    whatsNew: null
+    whatsNew: "v1.0: Added earthquake alerts, local AQI monitoring, and live temperature updates.",
+    releases: [
+      {
+        version: "1.0",
+        date: "2026-10-24",
+        size: "20 MB",
+        notes: "Added earthquake alerts, local AQI monitoring, and live temperature updates.",
+        downloadUrl: "https://github.com/Artheid/Pleyapp/releases/download/Weather/ArtheidWeather.apk"
+      }
+    ]
   },
-  
+
   /* Artheid Qr Code app */
   {
     id: "qrcode",
     name: "QR & BR Code Scanner",
     developer: "Artheid Studio",
     category: "Tools",
+    collection: "Essential Utilities",
+    verified: true,
+    sha256: null,
+    permissions: ["Camera access", "Storage save for generated QR codes"],
     downloadUrl: "https://github.com/Artheid/Pleyapp/releases/download/Qr/QRScan.Convert.apk",
     playUrl: null,
     size: "22 MB",
@@ -116,19 +158,31 @@ window.PLEY_APPS = [
       "/assets/qrscanconvert-3.jpg",
       "/assets/qrscanconvert-4.jpg"
     ],
-    shortDescription: "Scan Your QR or BR code easily.",
-    description: "Scan Your QR or BR code easily. And make any customs QR code.",
+    shortDescription: "Scan QR and barcode labels easily and create custom QR codes.",
+    description: "Scan QR codes and barcodes in seconds using your camera. Generate and customize QR codes for links, text, and contacts anytime.",
     tags: ["QR", "BR", "Make", "Scan"],
-    whatsNew: null
-  }, 
-  
-  
+    whatsNew: "v1.0: Initial release with fast QR & barcode scanning and custom QR creation.",
+    releases: [
+      {
+        version: "1.0",
+        date: "2026-10-24",
+        size: "22 MB",
+        notes: "Initial release with fast QR & barcode scanning and custom QR creation.",
+        downloadUrl: "https://github.com/Artheid/Pleyapp/releases/download/Qr/QRScan.Convert.apk"
+      }
+    ]
+  },
+
   /* Artheid Streaming app */
   {
     id: "plusetv",
-    name: "PluseTv",
+    name: "PluseTV",
     developer: "Artheid Studio",
     category: "Entertainment",
+    collection: "Live & Media",
+    verified: true,
+    sha256: null,
+    permissions: ["Full network access", "Playlist storage cache", "Media playback"],
     downloadUrl: "https://github.com/Artheid/Pleyapp/releases/download/StreamTv/PluseTv.apk",
     playUrl: null,
     size: "23 MB",
@@ -150,8 +204,15 @@ window.PLEY_APPS = [
     shortDescription: "Watch live TV channels from Bangladesh and around the world.",
     description: "Discover entertainment from around the world with PluseTV! Explore thousands of live TV channels, browse by country and category, save your favorite channels, and enjoy a personalized streaming experience. Discover news, movies, sports, kids' content, and much more in one place. Customize your experience with multiple app languages and playlist sources.",
     tags: ["Live TV", "Streaming", "Entertainment"],
-    whatsNew: null
-  } 
-  
-  
+    whatsNew: "v26.916.72814: Improved playlist loading, multi-language support, and channel browsing.",
+    releases: [
+      {
+        version: "v26.916.72814",
+        date: "2026-11-16",
+        size: "23 MB",
+        notes: "Improved playlist loading, multi-language support, and channel browsing.",
+        downloadUrl: "https://github.com/Artheid/Pleyapp/releases/download/StreamTv/PluseTv.apk"
+      }
+    ]
+  }
 ];

@@ -1,13 +1,16 @@
 {
+  "id": "/",
   "name": "PleyApp",
   "short_name": "PleyApp",
-  "description": "Discover apps and games on PleyApp.",
+  "description": "Discover and download verified Android apps, tools, and live entertainment from Artheid Studio.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "background_color": "#ffffff",
   "theme_color": "#0b57d0",
   "icons": [
-    { "src": "/data/pleyapp-logo.jpg", "sizes": "512x512", "type": "image/jpeg", "purpose": "any" }
+    { "src": "/pwa-192x192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/pwa-512x512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/pwa-maskable-512x512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ]
 }

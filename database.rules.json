@@ -1,0 +1,154 @@
+{
+  "rules": {
+    "admins": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid && auth.token.firebase.sign_in_provider !== 'anonymous'",
+        ".write": false
+      }
+    },
+    "stats": {
+      "$appId": {
+        ".read": true,
+        "views": {
+          ".write": true,
+          ".validate": "newData.isNumber() && ((!data.exists() && newData.val() === 1) || (data.exists() && newData.val() === data.val() + 1))"
+        },
+        "downloads": {
+          ".write": true,
+          ".validate": "newData.isNumber() && ((!data.exists() && newData.val() === 1) || (data.exists() && newData.val() === data.val() + 1))"
+        },
+        "saves": {
+          ".write": "auth != null && auth.token.firebase.sign_in_provider !== 'anonymous'",
+          ".validate": "newData.isNumber() && newData.val() >= 0 && ((!data.exists() && newData.val() <= 1) || (data.exists() && newData.val() >= data.val() - 1 && newData.val() <= data.val() + 1))"
+        },
+        "ratingCount": {
+          ".write": "auth != null && auth.token.firebase.sign_in_provider !== 'anonymous'",
+          ".validate": "newData.isNumber() && newData.val() >= 0 && ((!data.exists() && newData.val() <= 1) || (data.exists() && newData.val() >= data.val() - 1 && newData.val() <= data.val() + 1))"
+        },
+        "ratingSum": {
+          ".write": "auth != null && auth.token.firebase.sign_in_provider !== 'anonymous'",
+          ".validate": "newData.isNumber() && newData.val() >= 0 && ((!data.exists() && newData.val() <= 5) || (data.exists() && newData.val() >= data.val() - 5 && newData.val() <= data.val() + 5))"
+        },
+        "dist": {
+          "$star": {
+            ".write": "auth != null && auth.token.firebase.sign_in_provider !== 'anonymous'",
+            ".validate": "($star === 's1' || $star === 's2' || $star === 's3' || $star === 's4' || $star === 's5') && newData.isNumber() && newData.val() >= 0 && ((!data.exists() && newData.val() <= 1) || (data.exists() && newData.val() >= data.val() - 1 && newData.val() <= data.val() + 1))"
+          }
+        }
+      }
+    },
+    "daily": {
+      "$day": {
+        "$appId": {
+          ".read": true,
+          "views": {
+            ".write": true,
+            ".validate": "newData.isNumber() && ((!data.exists() && newData.val() === 1) || (data.exists() && newData.val() === data.val() + 1))"
+          },
+          "downloads": {
+            ".write": true,
+            ".validate": "newData.isNumber() && ((!data.exists() && newData.val() === 1) || (data.exists() && newData.val() === data.val() + 1))"
+          }
+        }
+      }
+    },
+    "userRatings": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid && auth.token.firebase.sign_in_provider !== 'anonymous'",
+        "$appId": {
+          ".write": "auth != null && auth.uid === $uid && auth.token.firebase.sign_in_provider !== 'anonymous'",
+          ".validate": "!newData.exists() || (newData.isNumber() && newData.val() >= 1 && newData.val() <= 5 && newData.val() % 1 === 0)"
+        }
+      }
+    },
+    "reviews": {
+      "$appId": {
+        ".read": true,
+        "$uid": {
+          ".write": "(auth != null && auth.uid === $uid && auth.token.firebase.sign_in_provider !== 'anonymous') || (auth != null && auth.token.firebase.sign_in_provider !== 'anonymous' && ((auth.token.email_verified === true && auth.token.email === 'artheidstudio@gmail.com') || root.child('admins').child(auth.uid).val() === true) && !newData.exists())",
+          ".validate": "!newData.exists() || (newData.hasChildren(['stars', 'time']) && newData.child('stars').isNumber() && newData.child('stars').val() >= 1 && newData.child('stars').val() <= 5 && newData.child('stars').val() % 1 === 0 && newData.child('time').isNumber() && newData.child('time').val() <= now && (!newData.child('text').exists() || (newData.child('text').isString() && newData.child('text').val().length <= 300)) && (!newData.child('name').exists() || (newData.child('name').isString() && newData.child('name').val().length <= 40)) && (!newData.child('photoURL').exists() || (newData.child('photoURL').isString() && newData.child('photoURL').val().length <= 500)))",
+          "reply": {
+            ".write": "auth != null && auth.token.firebase.sign_in_provider !== 'anonymous' && ((auth.token.email_verified === true && auth.token.email === 'artheidstudio@gmail.com') || root.child('admins').child(auth.uid).val() === true)",
+            ".validate": "!newData.exists() || (newData.hasChildren(['text', 'time']) && newData.child('text').isString() && newData.child('text').val().length <= 300 && newData.child('time').isNumber() && newData.child('time').val() <= now)"
+          }
+        }
+      }
+    },
+    "reviewVotes": {
+      "$appId": {
+        ".read": true,
+        "$rid": {
+          "$uid": {
+            ".write": "auth != null && auth.uid === $uid",
+            ".validate": "!newData.exists() || newData.val() === 1 || newData.val() === -1"
+          }
+        }
+      }
+    },
+    "reports": {
+      "$appId": {
+        ".read": "auth != null && auth.token.firebase.sign_in_provider !== 'anonymous' && ((auth.token.email_verified === true && auth.token.email === 'artheidstudio@gmail.com') || root.child('admins').child(auth.uid).val() === true)",
+        "$rid": {
+          "$uid": {
+            ".read": "auth != null && auth.uid === $uid",
+            ".write": "auth != null && auth.uid === $uid && !data.exists()",
+            ".validate": "newData.hasChildren(['reason', 'time']) && newData.child('reason').isString() && newData.child('reason').val().length <= 40 && newData.child('time').isNumber() && newData.child('time').val() <= now"
+          }
+        }
+      }
+    },
+    "accounts": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid && auth.token.firebase.sign_in_provider !== 'anonymous'",
+        "savedApps": {
+          ".write": "auth != null && auth.uid === $uid && auth.token.firebase.sign_in_provider !== 'anonymous'"
+        },
+        "reviewedApps": {
+          ".write": "auth != null && auth.uid === $uid && auth.token.firebase.sign_in_provider !== 'anonymous'"
+        },
+        "votedReviews": {
+          ".write": "auth != null && auth.uid === $uid && auth.token.firebase.sign_in_provider !== 'anonymous'"
+        },
+        "status": {
+          ".write": "auth != null && auth.token.firebase.sign_in_provider !== 'anonymous' && ((auth.token.email_verified === true && auth.token.email === 'artheidstudio@gmail.com') || root.child('admins').child(auth.uid).val() === true)",
+          ".validate": "!newData.exists() || newData.val() === 'active' || newData.val() === 'banned' || newData.val() === false"
+        }
+      }
+    },
+    "catalog": {
+      ".read": true,
+      "apps": {
+        "$appId": {
+          ".write": "auth != null && auth.token.firebase.sign_in_provider !== 'anonymous' && ((auth.token.email_verified === true && auth.token.email === 'artheidstudio@gmail.com') || root.child('admins').child(auth.uid).val() === true)",
+          ".validate": "!newData.exists() || (newData.child('deleted').val() === true) || (newData.hasChildren(['id', 'name', 'type']) && newData.child('id').isString() && newData.child('id').val() === $appId && newData.child('name').isString() && newData.child('name').val().length > 0 && newData.child('name').val().length <= 80 && (newData.child('type').val() === 'app' || newData.child('type').val() === 'game') && (!newData.child('downloadUrl').exists() || (newData.child('downloadUrl').isString() && newData.child('downloadUrl').val().matches(/^https:\\/\\//) && newData.child('downloadUrl').val().length <= 500)))"
+        }
+      }
+    },
+    "sitePublic": {
+      ".read": true,
+      ".write": "auth != null && auth.token.firebase.sign_in_provider !== 'anonymous' && ((auth.token.email_verified === true && auth.token.email === 'artheidstudio@gmail.com') || root.child('admins').child(auth.uid).val() === true)",
+      ".validate": "!newData.exists() || ((!newData.child('name').exists() || (newData.child('name').isString() && newData.child('name').val().length <= 40)) && (!newData.child('version').exists() || (newData.child('version').isString() && newData.child('version').val().length <= 24)) && (!newData.child('accent').exists() || (newData.child('accent').isString() && newData.child('accent').val().matches(/^#[0-9a-fA-F]{6}$/))) && (!newData.child('accentEnd').exists() || (newData.child('accentEnd').isString() && newData.child('accentEnd').val().matches(/^#[0-9a-fA-F]{6}$/))))"
+    },
+    "sponsors": {
+      ".read": true,
+      "$id": {
+        ".write": "auth != null && auth.token.firebase.sign_in_provider !== 'anonymous' && ((auth.token.email_verified === true && auth.token.email === 'artheidstudio@gmail.com') || root.child('admins').child(auth.uid).val() === true)",
+        ".validate": "!newData.exists() || (newData.hasChildren(['title']) && newData.child('title').isString() && newData.child('title').val().length <= 80 && (!newData.child('url').exists() || newData.child('url').val() === '' || (newData.child('url').isString() && newData.child('url').val().matches(/^https:\\/\\//))) && (!newData.child('enabled').exists() || newData.child('enabled').isBoolean()))"
+      }
+    },
+    "notices": {
+      ".read": true,
+      "$id": {
+        ".write": "auth != null && auth.token.firebase.sign_in_provider !== 'anonymous' && ((auth.token.email_verified === true && auth.token.email === 'artheidstudio@gmail.com') || root.child('admins').child(auth.uid).val() === true)",
+        ".validate": "!newData.exists() || (newData.hasChildren(['title']) && newData.child('title').isString() && newData.child('title').val().length <= 100 && (!newData.child('description').exists() || (newData.child('description').isString() && newData.child('description').val().length <= 300)) && (!newData.child('enabled').exists() || newData.child('enabled').isBoolean()))"
+      }
+    },
+    "tokens": {
+      "$token": {
+        ".read": false,
+        ".write": "auth != null",
+        ".validate": "newData.hasChildren(['t']) && newData.child('t').isNumber() && newData.child('t').val() <= now && (!newData.child('ua').exists() || (newData.child('ua').isString() && newData.child('ua').val().length <= 120))"
+      }
+    }
+  }
+}

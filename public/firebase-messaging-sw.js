@@ -1,11 +1,13 @@
 /* PleyApp service worker: network-first shell cache with optional FCM support. */
-var CACHE = "pley-v8";
+var CACHE = "pley-v11";
 var SHELL = [
   "/", "/index.html", "/manifest.json",
-  "/css/base.css", "/css/components.css", "/css/pages.css", "/css/reviews.css", "/css/account.css", "/css/responsive.css",
+  "/pwa-192x192.png", "/pwa-512x512.png", "/pwa-maskable-512x512.png", "/apple-touch-icon.png",
+  "/css/base.css", "/css/components.css", "/css/pages.css", "/css/reviews.css", "/css/account.css", "/css/admin.css", "/css/responsive.css",
   "/js/config.js", "/js/firebase.js", "/js/store.js", "/js/art.js", "/js/ui.js",
-  "/js/share.js", "/js/home.js", "/js/search.js", "/js/preview.js", "/js/reviews.js", "/js/account.js", "/js/app.js",
-  "/data/apps.js", "/data/pleyapp-logo.jpg"
+  "/js/share.js", "/js/home.js", "/js/search.js", "/js/preview.js", "/js/reviews.js", "/js/account.js", "/js/pwa.js", "/js/admin.js", "/js/app.js",
+  "/data/apps.js", "/data/pleyapp-logo.jpg",
+  "/assets/besd-logo.png", "/assets/photolock-logo.png", "/assets/artheid-weather.jpg", "/assets/qr_scan_and_convert_logo.png", "/assets/plusetv-logo.jpg"
 ];
 
 var messaging = null;
@@ -35,7 +37,9 @@ try {
 
 self.addEventListener("install", function (event) {
   event.waitUntil(caches.open(CACHE).then(function (cache) {
-    return cache.addAll(SHELL);
+    return Promise.all(SHELL.map(function (url) {
+      return cache.add(url).catch(function () {});
+    }));
   }).then(function () { return self.skipWaiting(); }));
 });
 
@@ -50,6 +54,15 @@ self.addEventListener("fetch", function (event) {
   if (request.method !== "GET") return;
   var url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
+  if (url.pathname === "/js/firebase-config.js") {
+    event.respondWith(fetch(request).catch(function () {
+      return new Response("self.__PLEY_FIREBASE_CONFIG__ = self.__PLEY_FIREBASE_CONFIG__ || {};\n", {
+        status: 200,
+        headers: { "Content-Type": "application/javascript; charset=utf-8" }
+      });
+    }));
+    return;
+  }
   event.respondWith(fetch(request).then(function (response) {
     if (response && response.ok) {
       var copy = response.clone();

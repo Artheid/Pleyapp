@@ -7,28 +7,33 @@
 
   var firebaseConfig = window.__PLEY_FIREBASE_CONFIG__ || {};
 
-  var VAPID = (P.config.push && P.config.push.vapidKey) || "";
+  var VAPID = firebaseConfig.vapidKey || (P.config.push && P.config.push.vapidKey) || "";
   var KEY = {
     rated: "pley.rated.", mine: "pley.myreview.", reported: "pley.reported.",
-    notifyDismissed: "pley.notifyDismissed"
+    notifyDismissed: "pley.notifyDismissed", viewed: "pley.viewed.", dlTime: "pley.dl."
   };
 
   var db = null, auth = null, messaging = null, uid = null;
   var counts = {}, daily = {}, ratingCache = {}, ratingRef = null;
   var ready = false, readyCbs = [];
   var status = "connecting", statusCbs = [];
-  var viewed = {};
+  var viewed = {}, lastDownloadAt = {};
   var refreshTimer = null, lastErrToast = 0;
 
   function t(k) { return P.ui ? P.ui.t(k) : k; }
   function storageGet(key) { try { return localStorage.getItem(key); } catch (e) { return null; } }
   function storageSet(key, value) { try { localStorage.setItem(key, value); } catch (e) { /* local storage is optional */ } }
   function storageRemove(key) { try { localStorage.removeItem(key); } catch (e) { /* local storage is optional */ } }
+  function sessionGet(key) { try { return sessionStorage.getItem(key); } catch (e) { return null; } }
+  function sessionSet(key, value) { try { sessionStorage.setItem(key, value); } catch (e) { /* session storage is optional */ } }
   function pad(n) { return n < 10 ? "0" + n : "" + n; }
   function dayKey(back) {
     var d = new Date();
     d.setDate(d.getDate() - (back || 0));
     return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+  }
+  function isSafeKey(id) {
+    return typeof id === "string" && id.length > 0 && !/[.#$\[\]\/]/.test(id);
   }
 
   function scheduleRefresh() {
@@ -55,7 +60,9 @@
     var now = Date.now();
     if (now - lastErrToast < 8000) return;
     lastErrToast = now;
-    P.ui.toast(/permission/i.test(msg) ? t("errPermission") : t("errSave"));
+    if (P.ui && P.ui.toast) {
+      P.ui.toast(/permission/i.test(msg) ? t("errPermission") : t("errSave"));
+    }
   }
 
   function init() {
@@ -69,12 +76,19 @@
 
     if (firebase.auth) {
       auth = firebase.auth();
+      auth.getRedirectResult().catch(function (err) {
+        if (err && err.message && P.ui && P.ui.toast) P.ui.toast(err.message);
+      });
       auth.onAuthStateChanged(function (u) {
         uid = u ? u.uid : null;
         bindUserRatings(u);
         if (P.account) P.account.onAuthChanged(u);
         scheduleRefresh();
-        if (!u) auth.signInAnonymously().catch(reportError);
+        if (!u) {
+          auth.signInAnonymously().catch(function (err) {
+            console.warn("anonymous auth unavailable:", (err && err.message) || err);
+          });
+        }
       });
     }
 
@@ -83,7 +97,7 @@
     });
     setTimeout(function () {
       if (status === "connecting") {
-        console.warn("RTDB: connect hoyni. databaseURL check koro:", firebaseConfig.databaseURL);
+        console.warn("RTDB connection timed out:", firebaseConfig.databaseURL);
         setStatus("offline");
       }
     }, 8000);
@@ -97,7 +111,7 @@
     db.ref("daily").orderByKey().startAt(dayKey(6)).on("value", function (snap) {
       daily = snap.val() || {};
       scheduleRefresh();
-    }, function (err) { reportError(err); });
+    }, function (err) { console.warn("daily listener:", err.message); });
 
     // Admin-managed catalog and public site metadata (Spark-compatible RTDB).
     db.ref("catalog/apps").on("value", function (snap) {
@@ -108,8 +122,8 @@
       var cfg = snap.val() || {};
       if (P.applyRemoteSiteSettings) P.applyRemoteSiteSettings(cfg);
     }, function (err) { console.warn("site settings listener:", err.message); });
-    db.ref("sponsors").on("value", function(snap){ P.sponsors=snap.val()||{}; scheduleRefresh(); }, function(err){ console.warn("sponsors:",err.message); });
-    db.ref("notices").on("value", function(snap){ P.notices=snap.val()||{}; scheduleRefresh(); }, function(err){ console.warn("notices:",err.message); });
+    db.ref("sponsors").on("value", function (snap) { P.sponsors = snap.val() || {}; scheduleRefresh(); }, function (err) { console.warn("sponsors:", err.message); });
+    db.ref("notices").on("value", function (snap) { P.notices = snap.val() || {}; scheduleRefresh(); }, function (err) { console.warn("notices:", err.message); });
     setupMessaging();
   }
 
@@ -125,7 +139,7 @@
         messaging = firebase.messaging();
         messaging.onMessage(function (payload) {
           var n = payload.notification || {};
-          if (n.title) P.ui.toast(n.title);
+          if (n.title && P.ui) P.ui.toast(n.title);
           scheduleRefresh();
         });
       } catch (e) { messaging = null; }
@@ -142,9 +156,11 @@
     var distSum = dist.reduce(function (a, n, i) { return a + n * (i + 1); }, 0);
     if (distCount) { count = distCount; sum = distSum; }
     var average = count ? Math.max(0, Math.min(5, sum / count)) : null;
+    var downloads = Math.max(0, Number(s.downloads) || 0);
+    var views = Math.max(downloads, Number(s.views) || 0);
     return {
-      views: Math.max(0, Number(s.views) || 0),
-      downloads: Math.max(0, Number(s.downloads) || 0),
+      views: views,
+      downloads: downloads,
       saves: Math.max(0, Number(s.saves) || 0),
       rating: average,
       ratingCount: count,
@@ -169,24 +185,29 @@
 
   function increment(path) {
     if (!db) return;
-    db.ref(path).transaction(function (v) { return (Number(v) || 0) + 1; }).catch(reportError);
+    db.ref(path).transaction(function (v) { return (Number(v) || 0) + 1; }).catch(function (err) {
+      console.warn("counter update:", (err && err.message) || err);
+    });
   }
   function trackView(appId) {
-    if (viewed[appId]) return;
+    if (!isSafeKey(appId) || !db) return;
+    if (viewed[appId] || sessionGet(KEY.viewed + appId)) return;
     viewed[appId] = true;
+    sessionSet(KEY.viewed + appId, "1");
     increment("stats/" + appId + "/views");
     increment("daily/" + dayKey(0) + "/" + appId + "/views");
   }
   function trackDownload(appId) {
+    if (!isSafeKey(appId) || !db) return;
+    var now = Date.now();
+    var last = lastDownloadAt[appId] || Number(sessionGet(KEY.dlTime + appId)) || 0;
+    if (now - last < 15000) return;
+    lastDownloadAt[appId] = now;
+    sessionSet(KEY.dlTime + appId, String(now));
+    // Ensure direct downloads from Home/Search also count a session view.
+    trackView(appId);
     increment("stats/" + appId + "/downloads");
     increment("daily/" + dayKey(0) + "/" + appId + "/downloads");
-  }
-
-  function setSaves(appId, delta) {
-    if (!db) return;
-    db.ref("stats/" + appId + "/saves").transaction(function (v) {
-      return Math.max(0, (v || 0) + delta);
-    }).catch(reportError);
   }
 
   function bindUserRatings(user) {
@@ -201,58 +222,89 @@
   function myRating(appId) { return Number(ratingCache[appId]) || 0; }
 
   function tx(path, fn) { return db.ref(path).transaction(fn); }
+  var ratingQueue = {};
 
-  // Each signed-in account has exactly one server-side rating per app.
+  function serializeRating(appId, task) {
+    var prev = ratingQueue[appId] || Promise.resolve();
+    var next = prev.then(task, task);
+    ratingQueue[appId] = next.catch(function () {});
+    return next;
+  }
+
+  // Each signed-in account has exactly one server-side rating per app (1..5).
   function rate(appId, n) {
-    if (!db || !uid || !isMember()) return Promise.resolve(false);
-    var path = "userRatings/" + uid + "/" + appId, old = 0;
-    return db.ref(path).transaction(function (v) { old = Number(v) || 0; return n; }).then(function (result) {
-      if (!result.committed) return false;
-      old = Number(old) || 0;
-      ratingCache[appId] = n;
-      if (old === n) return true;
-      var base = "stats/" + appId + "/", ops = [
-        tx(base + "ratingSum", function (v) { return Math.max(0, (v || 0) + n - old); })
-      ];
-      if (!old) ops.push(tx(base + "ratingCount", function (v) { return (v || 0) + 1; }));
-      if (old) ops.push(tx(base + "dist/s" + old, function (v) { return Math.max(0, (v || 0) - 1); }));
-      ops.push(tx(base + "dist/s" + n, function (v) { return (v || 0) + 1; }));
-      return Promise.all(ops).then(function () { return true; });
-    }).catch(function (e) { reportError(e); return false; });
+    n = Math.max(1, Math.min(5, Math.round(Number(n) || 0)));
+    if (!db || !uid || !isMember() || !isSafeKey(appId)) return Promise.resolve(false);
+    return serializeRating(appId, function () {
+      var ref = db.ref("userRatings/" + uid + "/" + appId);
+      return ref.once("value").then(function (snap) {
+        var old = snap.exists() ? Math.max(0, Math.min(5, Math.round(Number(snap.val()) || 0))) : 0;
+        if (old === n) { ratingCache[appId] = n; return true; }
+        return ref.set(n).then(function () {
+          ratingCache[appId] = n;
+          var base = "stats/" + appId + "/", ops = [
+            tx(base + "ratingSum", function (v) { return Math.max(0, (Number(v) || 0) + n - old); })
+          ];
+          if (!old) ops.push(tx(base + "ratingCount", function (v) { return (Number(v) || 0) + 1; }));
+          if (old) ops.push(tx(base + "dist/s" + old, function (v) { return Math.max(0, (Number(v) || 0) - 1); }));
+          ops.push(tx(base + "dist/s" + n, function (v) { return (Number(v) || 0) + 1; }));
+          return Promise.all(ops).then(function () { return true; });
+        });
+      }).catch(function (e) { reportError(e); return false; });
+    });
   }
 
   function unrate(appId) {
-    if (!db || !uid || !isMember()) return Promise.resolve(true);
-    var path = "userRatings/" + uid + "/" + appId, old = 0;
-    return db.ref(path).transaction(function (v) { old = Number(v) || 0; return null; }).then(function (result) {
-      if (!result.committed || !old) return true;
-      delete ratingCache[appId];
-      var base = "stats/" + appId + "/";
-      return Promise.all([
-        tx(base + "ratingSum", function (v) { return Math.max(0, (v || 0) - old); }),
-        tx(base + "ratingCount", function (v) { return Math.max(0, (v || 0) - 1); }),
-        tx(base + "dist/s" + old, function (v) { return Math.max(0, (v || 0) - 1); })
-      ]).then(function () { return true; });
-    }).catch(function (e) { reportError(e); return false; });
+    if (!db || !uid || !isMember() || !isSafeKey(appId)) return Promise.resolve(true);
+    return serializeRating(appId, function () {
+      var ref = db.ref("userRatings/" + uid + "/" + appId);
+      return ref.once("value").then(function (snap) {
+        var old = snap.exists() ? Math.max(0, Math.min(5, Math.round(Number(snap.val()) || 0))) : 0;
+        if (!old) return true;
+        return ref.remove().then(function () {
+          delete ratingCache[appId];
+          var base = "stats/" + appId + "/";
+          return Promise.all([
+            tx(base + "ratingSum", function (v) { return Math.max(0, (Number(v) || 0) - old); }),
+            tx(base + "ratingCount", function (v) { return Math.max(0, (Number(v) || 0) - 1); }),
+            tx(base + "dist/s" + old, function (v) { return Math.max(0, (Number(v) || 0) - 1); })
+          ]).then(function () { return true; });
+        });
+      }).catch(function (e) { reportError(e); return false; });
+    });
   }
 
-  // ---------- Reviews: reviews/<appId>/<uid> (ek user = ek review) ----------
+  // ---------- Reviews: reviews/<appId>/<uid> (one review per user) ----------
   function myReviewId() { return uid || ""; }
   function hasReviewed(appId) { return !!storageGet(KEY.mine + appId); }
+
+  function getMyAppReview(appId) {
+    if (!db || !uid || !isMember() || !isSafeKey(appId)) return Promise.resolve(null);
+    return db.ref("reviews/" + appId + "/" + uid).once("value").then(function (snap) {
+      if (!snap.exists()) return null;
+      var v = snap.val() || {};
+      v.id = uid;
+      return v;
+    }).catch(function () { return null; });
+  }
 
   function submitReview(appId, name, stars, text) {
     if (!db) return Promise.reject(new Error("offline"));
     if (!uid) return Promise.reject(new Error("nouid"));
-    if (!auth || !auth.currentUser || auth.currentUser.isAnonymous) return Promise.reject(new Error("member"));
+    if (!isMember()) return Promise.reject(new Error("member"));
+    if (!isSafeKey(appId)) return Promise.reject(new Error("invalid-app"));
+    stars = Math.max(1, Math.min(5, Math.round(Number(stars) || 5)));
     var payload = {
       stars: stars,
-      text: text.slice(0, 300),
+      text: String(text || "").slice(0, 300),
       time: firebase.database.ServerValue.TIMESTAMP
     };
-    if (name) payload.name = name.slice(0, 40);
+    if (name) payload.name = String(name).slice(0, 40);
     var profile = currentUser();
-    if (profile && profile.photoURL) payload.photoURL = profile.photoURL;
+    if (profile && profile.photoURL) payload.photoURL = String(profile.photoURL).slice(0, 500);
     return db.ref("reviews/" + appId + "/" + uid).set(payload).then(function () {
+      return db.ref("accounts/" + uid + "/reviewedApps/" + appId).set(true).catch(function () {});
+    }).then(function () {
       return rate(appId, stars).then(function (ok) {
         storageSet(KEY.mine + appId, "1");
         return ok ? "ok" : "saved-rating-sync-warning";
@@ -261,26 +313,31 @@
   }
 
   function updateReview(appId, name, stars, text) {
-    if (!db || !uid || !auth || !auth.currentUser || auth.currentUser.isAnonymous) return Promise.reject(new Error("member"));
+    if (!db || !uid || !isMember() || !isSafeKey(appId)) return Promise.reject(new Error("member"));
+    stars = Math.max(1, Math.min(5, Math.round(Number(stars) || 5)));
     return db.ref("reviews/" + appId + "/" + uid).update({
       stars: stars,
-      text: text.slice(0, 300),
-      name: name ? name.slice(0, 40) : null,
-      photoURL: (currentUser() && currentUser().photoURL) || null,
+      text: String(text || "").slice(0, 300),
+      name: name ? String(name).slice(0, 40) : null,
+      photoURL: (currentUser() && currentUser().photoURL) ? String(currentUser().photoURL).slice(0, 500) : null,
       time: firebase.database.ServerValue.TIMESTAMP
+    }).then(function () {
+      return db.ref("accounts/" + uid + "/reviewedApps/" + appId).set(true).catch(function () {});
     }).then(function () { return rate(appId, stars); }).then(function (ok) { return ok ? "ok" : "saved-rating-sync-warning"; });
   }
 
   function deleteReview(appId) {
-    if (!db || !uid) return Promise.reject(new Error("nouid"));
+    if (!db || !uid || !isSafeKey(appId)) return Promise.reject(new Error("nouid"));
     return db.ref("reviews/" + appId + "/" + uid).remove().then(function () {
       storageRemove(KEY.mine + appId);
+      return db.ref("accounts/" + uid + "/reviewedApps/" + appId).remove().catch(function () {});
+    }).then(function () {
       return unrate(appId);
     });
   }
 
   function listReviews(appId, cb) {
-    if (!db) { cb([]); return function () {}; }
+    if (!db || !isSafeKey(appId)) { cb([]); return function () {}; }
     var ref = db.ref("reviews/" + appId).orderByChild("time").limitToLast(100);
     var handler = function (snap) {
       var list = [];
@@ -298,7 +355,7 @@
 
   // votes: { rid: { uid: 1 | -1 } }
   function listVotes(appId, cb) {
-    if (!db) { cb({}); return function () {}; }
+    if (!db || !isSafeKey(appId)) { cb({}); return function () {}; }
     var ref = db.ref("reviewVotes/" + appId);
     var handler = function (snap) { cb(snap.val() || {}); };
     ref.on("value", handler, function () { cb({}); });
@@ -306,20 +363,26 @@
   }
 
   function vote(appId, rid, val) {
-    if (!db || !uid) return Promise.reject(new Error("nouid"));
+    if (!db || !uid || !isSafeKey(appId) || !isSafeKey(rid)) return Promise.reject(new Error("nouid"));
     var ref = db.ref("reviewVotes/" + appId + "/" + rid + "/" + uid);
-    return (val ? ref.set(val) : ref.remove()).catch(function (e) { reportError(e); throw e; });
+    var job = (val ? ref.set(val === -1 ? -1 : 1) : ref.remove());
+    return job.then(function () {
+      if (isMember()) {
+        var idxRef = db.ref("accounts/" + uid + "/votedReviews/" + appId + "/" + rid);
+        return (val ? idxRef.set(true) : idxRef.remove()).catch(function () {});
+      }
+    }).catch(function (e) { reportError(e); throw e; });
   }
 
   function hasReported(rid) { return !!storageGet(KEY.reported + rid); }
   function report(appId, rid, reason) {
-    if (!db || !uid) return Promise.reject(new Error("nouid"));
+    if (!db || !uid || !isSafeKey(appId) || !isSafeKey(rid)) return Promise.reject(new Error("nouid"));
     if (hasReported(rid)) return Promise.resolve("already");
     var ref = db.ref("reports/" + appId + "/" + rid + "/" + uid);
     return ref.once("value").then(function (snap) {
       if (snap.exists()) { storageSet(KEY.reported + rid, "1"); return "already"; }
       return ref.set({
-        reason: reason,
+        reason: String(reason || "other").slice(0, 40),
         time: firebase.database.ServerValue.TIMESTAMP
       }).then(function () {
         storageSet(KEY.reported + rid, "1");
@@ -331,9 +394,11 @@
   // ---------- Account / cloud saves ----------
   function checkAccountStatus(userId) {
     if (!db || !userId) return Promise.resolve(false);
-    return db.ref("accounts/" + userId + "/status").once("value").then(function(snap){
+    return db.ref("accounts/" + userId + "/status").once("value").then(function (snap) {
       var banned = snap.val() === "banned" || snap.val() === false;
-      if (banned && auth && auth.currentUser && auth.currentUser.uid === userId) return auth.signOut().then(function(){ throw new Error("This account has been disabled. Contact PleyApp support."); });
+      if (banned && auth && auth.currentUser && auth.currentUser.uid === userId) {
+        return auth.signOut().then(function () { throw new Error("This account has been disabled. Contact PleyApp support."); });
+      }
       return banned;
     });
   }
@@ -375,58 +440,107 @@
     }
     return Promise.reject(new Error("Please sign out and sign in again before deleting your account."));
   }
+
+  function knownAppIdsForUser(userId) {
+    var ids = (P.apps || []).map(function (a) { return a.id; }).filter(isSafeKey);
+    return db.ref("accounts/" + userId + "/reviewedApps").once("value").then(function (snap) {
+      var map = {};
+      ids.forEach(function (id) { map[id] = true; });
+      snap.forEach(function (c) { if (isSafeKey(c.key)) map[c.key] = true; });
+      return Object.keys(map);
+    }).catch(function () { return ids; });
+  }
+
   function deleteAccount() {
-    var u = currentUser(); if (!u || u.isAnonymous) return Promise.reject(new Error("no-member"));
-    return db.ref("reviews").once("value").then(function (snap) {
-      var jobs=[];
-      snap.forEach(function (app) {
-        var row=app.child(u.uid);
-        if(row.exists()){
-          var review=row.val()||{}, id=app.key;
-          jobs.push(Promise.all([
-            db.ref("reviews/"+id+"/"+u.uid).remove()
-          ]));
+    var u = currentUser();
+    if (!u || u.isAnonymous) return Promise.reject(new Error("no-member"));
+    return knownAppIdsForUser(u.uid).then(function (appIds) {
+      return Promise.all(appIds.map(function (id) {
+        storageRemove(KEY.mine + id);
+        return db.ref("reviews/" + id + "/" + u.uid).remove().catch(function () {});
+      }));
+    }).then(function () {
+      return db.ref("userRatings/" + u.uid).once("value");
+    }).then(function (snap) {
+      var jobs = [];
+      snap.forEach(function (item) {
+        var id = item.key, stars = Math.max(0, Math.min(5, Math.round(Number(item.val()) || 0)));
+        var work = [];
+        if (stars && isSafeKey(id)) {
+          work.push(
+            db.ref("stats/" + id + "/ratingSum").transaction(function (v) { return Math.max(0, (v || 0) - stars); }),
+            db.ref("stats/" + id + "/ratingCount").transaction(function (v) { return Math.max(0, (v || 0) - 1); }),
+            db.ref("stats/" + id + "/dist/s" + stars).transaction(function (v) { return Math.max(0, (v || 0) - 1); })
+          );
+        }
+        work.push(item.ref.remove());
+        jobs.push(Promise.all(work));
+      });
+      return Promise.all(jobs);
+    }).then(function () {
+      return db.ref("accounts/" + u.uid + "/votedReviews").once("value");
+    }).then(function (snap) {
+      var jobs = [];
+      snap.forEach(function (appNode) {
+        appNode.forEach(function (revNode) {
+          jobs.push(db.ref("reviewVotes/" + appNode.key + "/" + revNode.key + "/" + u.uid).remove().catch(function () {}));
+        });
+      });
+      return Promise.all(jobs);
+    }).then(function () {
+      return db.ref("accounts/" + u.uid + "/savedApps").once("value");
+    }).then(function (snap) {
+      var jobs = [];
+      snap.forEach(function (item) {
+        if (isSafeKey(item.key)) {
+          jobs.push(db.ref("stats/" + item.key + "/saves").transaction(function (v) { return Math.max(0, (v || 0) - 1); }));
         }
       });
       return Promise.all(jobs);
-    }).then(function(){return db.ref("userRatings/"+u.uid).once("value");}).then(function(snap){
-      var jobs=[];snap.forEach(function(item){var id=item.key, stars=Number(item.val())||0;var work=[];if(stars){work.push(
-        db.ref("stats/"+id+"/ratingSum").transaction(function(v){return Math.max(0,(v||0)-stars);}),
-        db.ref("stats/"+id+"/ratingCount").transaction(function(v){return Math.max(0,(v||0)-1);}),
-        db.ref("stats/"+id+"/dist/s"+stars).transaction(function(v){return Math.max(0,(v||0)-1);})
-      );}work.push(item.ref.remove());jobs.push(Promise.all(work));});return Promise.all(jobs);
-    }).then(function(){return db.ref("reviewVotes").once("value");}).then(function(snap){
-      var jobs=[];snap.forEach(function(app){app.forEach(function(review){if(review.hasChild(u.uid))jobs.push(db.ref("reviewVotes/"+app.key+"/"+review.key+"/"+u.uid).remove());});});return Promise.all(jobs);
-    }).then(function(){return db.ref("accounts/"+u.uid+"/savedApps").once("value");}).then(function(snap){
-      var jobs=[];snap.forEach(function(item){jobs.push(db.ref("stats/"+item.key+"/saves").transaction(function(v){return Math.max(0,(v||0)-1);}));});return Promise.all(jobs);
-    }).then(function(){return db.ref("accounts/"+u.uid).remove();}).then(function(){return u.delete();});
+    }).then(function () {
+      return db.ref("accounts/" + u.uid).remove();
+    }).then(function () {
+      return u.delete();
+    });
   }
+
   function getMyReviews() {
-    var u=currentUser(); if(!db||!u||u.isAnonymous)return Promise.resolve([]);
-    return db.ref("reviews").once("value").then(function(snap){var rows=[];snap.forEach(function(app){var r=app.child(u.uid);if(r.exists()){var v=r.val()||{};v.appId=app.key;rows.push(v);}});return rows.sort(function(a,b){return (b.time||0)-(a.time||0);});});
+    var u = currentUser();
+    if (!db || !u || u.isAnonymous) return Promise.resolve([]);
+    return knownAppIdsForUser(u.uid).then(function (appIds) {
+      return Promise.all(appIds.map(function (id) {
+        return db.ref("reviews/" + id + "/" + u.uid).once("value").then(function (snap) {
+          if (!snap.exists()) return null;
+          var v = snap.val() || {};
+          v.appId = id;
+          return v;
+        }).catch(function () { return null; });
+      }));
+    }).then(function (rows) {
+      return rows.filter(Boolean).sort(function (a, b) { return (b.time || 0) - (a.time || 0); });
+    });
   }
+
   function watchSaved(cb) {
-    var u=currentUser(); if (!db || !u || u.isAnonymous) { cb([]); return function(){}; }
-    var ref=db.ref("accounts/"+u.uid+"/savedApps"), fn=function(s){ cb(Object.keys(s.val()||{})); };
-    ref.on("value",fn); return function(){ref.off("value",fn);};
+    var u = currentUser(); if (!db || !u || u.isAnonymous) { cb([]); return function () {}; }
+    var ref = db.ref("accounts/" + u.uid + "/savedApps"), fn = function (s) { cb(Object.keys(s.val() || {})); };
+    ref.on("value", fn); return function () { ref.off("value", fn); };
   }
   function setCloudSaved(appId, saved) {
-    var u=currentUser(); if (!db || !u || u.isAnonymous) return Promise.reject(new Error("member"));
-    var ref=db.ref("accounts/"+u.uid+"/savedApps/"+appId);
-    return ref.once("value").then(function(snap){
-      var existed=snap.exists();
-      if(saved===existed) return;
-      return (saved ? ref.set(firebase.database.ServerValue.TIMESTAMP) : ref.remove()).then(function(){
-        return db.ref("stats/"+appId+"/saves").transaction(function(v){return Math.max(0,(v||0)+(saved?1:-1));}).catch(function (e) { console.warn("save counter update:", e.message); });
+    var u = currentUser(); if (!db || !u || u.isAnonymous || !isSafeKey(appId)) return Promise.reject(new Error("member"));
+    var ref = db.ref("accounts/" + u.uid + "/savedApps/" + appId);
+    return ref.once("value").then(function (snap) {
+      var existed = snap.exists();
+      if (saved === existed) return;
+      return (saved ? ref.set(firebase.database.ServerValue.TIMESTAMP) : ref.remove()).then(function () {
+        return db.ref("stats/" + appId + "/saves").transaction(function (v) { return Math.max(0, (v || 0) + (saved ? 1 : -1)); }).catch(function (e) { console.warn("save counter update:", e.message); });
       });
     });
   }
   function importLocalSaved(ids) {
     var u = currentUser();
     if (!db || !u || u.isAnonymous) return Promise.reject(new Error("member"));
-    var unique = Array.from(new Set((ids || []).filter(function (id) {
-      return typeof id === "string" && id.length > 0 && !/[.#$\[\]\/]/.test(id);
-    })));
+    var unique = Array.from(new Set((ids || []).filter(isSafeKey)));
     return Promise.all(unique.map(function (id) {
       var ref = db.ref("accounts/" + u.uid + "/savedApps/" + id);
       return ref.once("value").then(function (snap) {
@@ -440,14 +554,14 @@
 
   // ---------- Notifications ----------
   function notifyState() {
-    if (!messaging || !("Notification" in window)) return "unsupported";
+    if (!VAPID || !messaging || !("Notification" in window)) return "unsupported";
     return Notification.permission;
   }
   function notifyDismissed() { return !!storageGet(KEY.notifyDismissed); }
   function dismissNotify() { storageSet(KEY.notifyDismissed, "1"); }
 
   function enablePush() {
-    if (!messaging) return Promise.resolve("unsupported");
+    if (!VAPID || !messaging) return Promise.resolve("unsupported");
     return Notification.requestPermission().then(function (perm) {
       if (perm !== "granted") return perm;
       return navigator.serviceWorker.ready.then(function (reg) {
@@ -463,20 +577,110 @@
     });
   }
 
+  function checkAdminAccess(forceRefresh) {
+    var u = currentUser();
+    if (!db || !u || u.isAnonymous || u.emailVerified !== true) return Promise.resolve(false);
+    var adminList = (P.config && P.config.site && P.config.site.adminEmails) || ["artheidstudio@gmail.com"];
+    var verifyToken = typeof u.getIdTokenResult === "function"
+      ? u.getIdTokenResult(forceRefresh !== false).then(function (res) {
+          var claims = (res && res.claims) || {};
+          var emailOk = claims.email_verified === true && claims.email && adminList.indexOf(String(claims.email).toLowerCase()) !== -1;
+          if (emailOk) return true;
+          return db.ref("admins/" + u.uid).once("value").then(function (snap) {
+            return snap.val() === true;
+          });
+        })
+      : Promise.resolve(adminList.indexOf(String(u.email || "").toLowerCase()) !== -1);
+
+    // Confirm server-side Firebase RTDB rules recognize this session as verified admin.
+    return verifyToken.then(function (claimOk) {
+      if (!claimOk) return false;
+      return db.ref("reports/_admin_verify").once("value").then(function () {
+        return true;
+      }).catch(function () {
+        return false;
+      });
+    }).catch(function () {
+      return false;
+    });
+  }
+
+  function requireAdminWrite() {
+    var u = currentUser();
+    if (!db || !u || u.isAnonymous || u.emailVerified !== true) {
+      return Promise.reject(new Error("Unauthorized: verified studio sign-in required."));
+    }
+    return null;
+  }
+
+  function adminSaveApp(appId, payload) {
+    var err = requireAdminWrite();
+    if (err) return err;
+    if (!isSafeKey(appId)) return Promise.reject(new Error("Invalid app ID"));
+    return db.ref("catalog/apps/" + appId).set(payload);
+  }
+  function adminDeleteApp(appId) {
+    var err = requireAdminWrite();
+    if (err) return err;
+    if (!isSafeKey(appId)) return Promise.reject(new Error("Invalid app ID"));
+    return db.ref("catalog/apps/" + appId).set({ deleted: true, updated: new Date().toISOString().slice(0, 10) });
+  }
+  function adminSaveSite(cfg) {
+    var err = requireAdminWrite();
+    if (err) return err;
+    return db.ref("sitePublic").update(cfg);
+  }
+  function adminSaveNotice(id, notice) {
+    var err = requireAdminWrite();
+    if (err) return err;
+    if (!isSafeKey(id)) return Promise.reject(new Error("Invalid notice ID"));
+    return notice ? db.ref("notices/" + id).set(notice) : db.ref("notices/" + id).remove();
+  }
+  function adminSaveSponsor(id, sponsor) {
+    var err = requireAdminWrite();
+    if (err) return err;
+    if (!isSafeKey(id)) return Promise.reject(new Error("Invalid sponsor ID"));
+    return sponsor ? db.ref("sponsors/" + id).set(sponsor) : db.ref("sponsors/" + id).remove();
+  }
+  function adminReplyReview(appId, rid, text) {
+    var err = requireAdminWrite();
+    if (err) return err;
+    if (!isSafeKey(appId) || !isSafeKey(rid)) return Promise.reject(new Error("Invalid key"));
+    var clean = String(text || "").trim().slice(0, 300);
+    if (!clean) return db.ref("reviews/" + appId + "/" + rid + "/reply").remove();
+    return db.ref("reviews/" + appId + "/" + rid + "/reply").set({
+      text: clean,
+      time: firebase.database.ServerValue.TIMESTAMP
+    });
+  }
+  function adminDeleteReview(appId, rid) {
+    var err = requireAdminWrite();
+    if (err) return err;
+    if (!isSafeKey(appId) || !isSafeKey(rid)) return Promise.reject(new Error("Invalid key"));
+    return db.ref("reviews/" + appId + "/" + rid).remove();
+  }
+  function adminListReports(appId) {
+    if (!db || !isSafeKey(appId)) return Promise.resolve({});
+    return db.ref("reports/" + appId).once("value").then(function (snap) { return snap.val() || {}; }).catch(function () { return {}; });
+  }
+
   P.live = {
     init: init,
     onReady: onReady,
     onStatus: onStatus,
     uid: function () { return uid; },
     currentUser: currentUser, isMember: isMember, authState: authState, checkAccountStatus: checkAccountStatus,
+    checkAdminAccess: checkAdminAccess,
+    adminSaveApp: adminSaveApp, adminDeleteApp: adminDeleteApp, adminSaveSite: adminSaveSite,
+    adminSaveNotice: adminSaveNotice, adminSaveSponsor: adminSaveSponsor,
+    adminReplyReview: adminReplyReview, adminDeleteReview: adminDeleteReview, adminListReports: adminListReports,
     signInEmail: signInEmail, createEmail: createEmail, signInGoogle: signInGoogle,
     resetPassword: resetPassword, signOut: signOut, reauthenticateForDelete: reauthenticateForDelete, deleteAccount: deleteAccount,
-    watchSaved: watchSaved, getMyReviews: getMyReviews, setCloudSaved: setCloudSaved, importLocalSaved: importLocalSaved,
+    watchSaved: watchSaved, getMyReviews: getMyReviews, getMyAppReview: getMyAppReview, setCloudSaved: setCloudSaved, importLocalSaved: importLocalSaved,
     stat: stat,
     trending: trending,
     trackView: trackView,
     trackDownload: trackDownload,
-    setSaves: setSaves,
     myRating: myRating,
     rate: rate,
     hasReviewed: hasReviewed,

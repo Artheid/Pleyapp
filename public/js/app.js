@@ -1,5 +1,5 @@
 /**
- * app.js — entry: routing (home / detail / reviews), tabs, global actions, back button, pull-to-refresh.
+ * app.js — entry: routing (home / detail / reviews), 4-tab native nav (Apps / Games / Search / Profile), global actions, back button, pull-to-refresh.
  */
 (function () {
   "use strict";
@@ -10,6 +10,7 @@
     base.forEach(function(a){map[a.id]=a;});
     Object.keys(remote||{}).forEach(function(id){var row=remote[id]||{};if(row.deleted===true || row.published===false){delete map[id];return;}map[id]=Object.assign({},map[id]||{},row,{id:id});});
     P.apps=Object.keys(map).map(function(id){return map[id];});
+    buildTabbar();
     P.refresh();
   };
   P.applyRemoteSiteSettings = function(cfg){
@@ -21,8 +22,8 @@
     if(typeof cfg.accentEnd === "string" && /^#[0-9a-f]{3,8}$/i.test(cfg.accentEnd))document.documentElement.style.setProperty("--brand-2",cfg.accentEnd);
   };
   P.state = {
-    tab: "home", category: "All", sort: "latest",
-    searchQuery: "", searchCategory: "All",
+    tab: "apps", category: "All", sort: "latest", chart: "free", collection: "",
+    searchQuery: "", searchCategory: "All", searchSort: "relevance",
     openId: null, loaded: false
   };
 
@@ -35,11 +36,12 @@
     return location.origin + "/" + section + "/" + encodeURIComponent(app.slug || app.id) + "/";
   };
 
-  // Live update: jeta khola ache sudhu seta update (home bar bar re-render hoy na)
+  // Live update: only refresh the visible view without breaking active Search typing
   P.refresh = function () {
     if (P.state.openId) P.preview.refreshLive();
+    else if (P.state.tab === "search") P.search.renderResults();
+    else if (P.state.tab === "profile" && P.account && P.account.renderTab) P.account.renderTab();
     else P.home.render();
-    if (P.search.isOpen()) P.search.render();
     P.reviews.repaint();
   };
 
@@ -48,9 +50,14 @@
       if (!P.account.requireMember(function(){ P.actions.toggleFavorite(id); }, { type: "favorite", id: id })) return;
       var wasSaved = P.store.isFavorite(id);
       P.store.toggleFavorite(id);
-      P.live.setCloudSaved(id, !wasSaved).catch(function(){ ui.toast(t("errSave")); });
-      ui.toast(wasSaved ? t("toastRemoved") : t("toastSaved"));
       P.refresh();
+      P.live.setCloudSaved(id, !wasSaved).then(function () {
+        ui.toast(wasSaved ? t("toastRemoved") : t("toastSaved"));
+      }).catch(function () {
+        P.store.toggleFavorite(id);
+        P.refresh();
+        ui.toast(t("errSave"));
+      });
     },
     enablePush: function () {
       P.live.enablePush().then(function (res) {
@@ -61,7 +68,7 @@
     },
     dismissPush: function () { P.live.dismissNotify(); P.refresh(); },
     openApp: function (id) {
-      if (P.search.isOpen()) { P.search.remember(); P.search.close(); }
+      if (P.state.tab === "search") P.search.remember();
       if (P.account && P.account.isOpen()) P.account.renderRoute("/");
       P.preview.open(id);
     },
@@ -74,15 +81,12 @@
     var site = P.config.site, root = document.documentElement.style;
     root.setProperty("--brand", site.accent);
     root.setProperty("--brand-2", site.accentEnd);
-    document.title = site.name;
     document.getElementById("brand-name").textContent = site.name;
     document.getElementById("brand-logo").innerHTML = P.art.logo(32);
     document.getElementById("splash-logo").innerHTML = P.art.logo(52);
     document.getElementById("splash-name").textContent = site.name;
-    document.getElementById("search-input").setAttribute("placeholder", t("searchPlaceholder"));
-    var dark = window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches;
-    var theme = document.querySelector('meta[name="theme-color"]');
-    if (theme) theme.setAttribute("content", dark ? "#121316" : "#ffffff");
+    var canonical = document.querySelector('link[rel="canonical"]');
+    if (canonical && canonical.getAttribute("href") === "/") canonical.href = location.origin + "/";
   }
 
   function paintStatus(s) {
@@ -94,24 +98,56 @@
   }
 
   function buildTabbar() {
-    var tabs = [["home", "tabHome"], ["games", "tabGames"], ["search", "tabSearch"], ["saved", "tabSaved"]];
-    document.getElementById("tabbar").innerHTML = tabs.map(function (x) {
+    var tabs = [
+      ["apps", "tabApps"],
+      ["games", "tabGames"],
+      ["search", "tabSearch"],
+      ["profile", "tabProfile"]
+    ];
+    var bar = document.getElementById("tabbar");
+    if (!bar) return;
+    var hasUpdates = P.store && P.store.getUpdates ? P.store.getUpdates(P.apps).length > 0 : false;
+    bar.innerHTML = tabs.map(function (x) {
       var on = P.state.tab === x[0] ? " is-on" : "";
-      var action = x[0] === "search" ? "open-search" : "tab";
-      return '<button class="tab' + on + '" data-action="' + action + '" data-value="' + x[0] + '" aria-label="' + t(x[1]) + '">' +
-        '<span class="tab__pill">' + P.art.tabIcon(x[0]) + '</span><span>' + t(x[1]) + '</span></button>';
+      var pillInner = x[0] === "profile" && P.account && P.account.navAvatarHtml
+        ? P.account.navAvatarHtml()
+        : P.art.tabIcon(x[0]);
+      var dot = x[0] === "profile" && hasUpdates ? '<span class="tab__dot" aria-label="Updates available"></span>' : '';
+      return '<button class="tab' + on + '" data-action="tab" data-value="' + x[0] + '" aria-label="' + t(x[1]) + '">' +
+        '<span class="tab__pill">' + pillInner + dot + '</span><span>' + t(x[1]) + '</span></button>';
     }).join("");
+  }
+  P.buildTabbar = buildTabbar;
+
+  function renderActiveTab() {
+    if (P.state.tab === "search") {
+      P.search.open();
+    } else if (P.state.tab === "profile") {
+      if (P.account && P.account.renderTab) P.account.renderTab();
+    } else {
+      P.home.render();
+    }
   }
 
   function setTab(name) {
+    if (!name) return;
+    if (P.admin && P.admin.isOpen()) P.admin.close();
+    if (P.account && P.account.isOpen()) {
+      history.replaceState({ pleyHome: true }, "", "/");
+      P.account.renderRoute("/");
+    }
     P.state.tab = name;
-    P.state.category = "All";
+    if (name === "apps" || name === "games") {
+      P.state.category = "All";
+      P.state.collection = "";
+    }
     buildTabbar();
     window.scrollTo(0, 0);
-    P.home.render();
+    renderActiveTab();
   }
+  P.setTab = setTab;
 
-  // URL: /apps/<slug>/ , /games/<slug>/ , /apps/<slug>/reviews/
+  // URL: /apps/<slug>/ , /games/<slug>/ , /apps/<slug>/reviews/ , /dash/admin/
   function parseRoute() {
     var m = location.pathname.match(/^\/(apps|games)\/([^/]+)\/?(reviews\/?)?$/i);
     if (!m) return null;
@@ -128,8 +164,15 @@
   }
 
   function syncRoute() {
+    if (P.admin && P.admin.renderRoute(location.pathname)) {
+      if (P.account && P.account.isOpen()) P.account.renderRoute("/");
+      P.reviews.hide();
+      if (P.state.openId) P.preview.close({ fromUrl: true });
+      return;
+    }
     if (P.account && P.account.renderRoute(location.pathname)) {
       P.reviews.hide();
+      if (P.state.openId) P.preview.close({ fromUrl: true });
       return;
     }
     var r = parseRoute();
@@ -138,17 +181,47 @@
       return;
     }
     P.reviews.hide();
-    if (r) { if (P.state.openId !== r.app.id) P.preview.open(r.app.id, { fromUrl: true }); }
-    else if (P.state.openId) P.preview.close({ fromUrl: true });
+    if (r) {
+      if (P.state.openId !== r.app.id) P.preview.open(r.app.id, { fromUrl: true });
+      else ui.lockScroll(true);
+    } else {
+      if (P.state.openId) P.preview.close({ fromUrl: true });
+      if (/^\/(apps|games)\//i.test(location.pathname) && P.state.loaded) {
+        history.replaceState({ pleyHome: true }, "", "/");
+      }
+    }
   }
   P.syncRoute = syncRoute;
 
   // ---------- Events ----------
   document.addEventListener("click", function (e) {
     var dl = e.target.closest('[data-track="download"]');
-    if (dl) P.live.trackDownload(dl.getAttribute("data-id"));
+    if (dl) {
+      var dlId = dl.getAttribute("data-id");
+      P.live.trackDownload(dlId);
+      if (dl.hasAttribute("download")) {
+        var dlApp = P.find(dlId);
+        if (dlApp && ui.openDownloadHelper) {
+          setTimeout(function () { ui.openDownloadHelper(dlApp); }, 80);
+        }
+      }
+    }
 
-    if (e.target.closest("a")) { e.stopPropagation(); return; }
+    var anchor = e.target.closest("a");
+    if (anchor) {
+      var anchorAction = anchor.getAttribute("data-action");
+      if (anchorAction === "go-home") {
+        e.preventDefault();
+        setTab("apps");
+        return;
+      }
+      if (anchorAction && anchorAction.indexOf("account-") === 0) {
+        e.preventDefault();
+        P.account.handle(anchorAction);
+        return;
+      }
+      return;
+    }
     if (e.target.id === "share-sheet") { P.share.close(); return; }
     if (e.target.id === "sheet") { ui.closeSheet(); return; }
 
@@ -160,15 +233,34 @@
 
     if (action.indexOf("account-") === 0) { P.account.handle(action); return; }
     if (action.indexOf("rv-") === 0) { P.reviews.handle(action, id, value); return; }
+    if (action.indexOf("admin-") === 0 && P.admin) { P.admin.handle(action, id, value); return; }
 
     switch (action) {
       case "tab": setTab(value); break;
-      case "open-search": P.search.open(); break;
-      case "close-search": P.search.close(); break;
+      case "go-home": setTab("apps"); break;
+      case "open-search": setTab("search"); break;
+      case "close-search": setTab("apps"); break;
+      case "clear-search": P.search.clearQuery(); break;
+      case "reset-search-filters": P.search.resetAll(); break;
       case "search-category": P.state.searchCategory = value; P.search.render(); break;
       case "search-recent": P.search.useRecent(value); break;
+      case "search-recent-remove": P.search.removeRecent(value); break;
       case "search-recent-clear": P.search.clearRecents(); break;
       case "home-category": P.state.category = value; P.home.render(); break;
+      case "home-chart": P.state.chart = value; P.home.render(); break;
+      case "home-collection": P.state.collection = (P.state.collection === value ? "" : value); P.home.render(); break;
+      case "copy-hash":
+        P.share.copyText(value).then(function () { ui.toast("SHA-256 copied"); });
+        break;
+      case "dl-helper-close": ui.closeSheet(); break;
+      case "mark-updates-seen":
+        if (P.store.markAllUpdatesSeen) P.store.markAllUpdatesSeen(P.apps);
+        buildTabbar();
+        P.refresh();
+        ui.toast("All updates marked as seen");
+        break;
+      case "pwa-install": if (P.pwa) P.pwa.triggerInstall(); break;
+      case "pwa-dismiss": if (P.pwa) P.pwa.dismiss(); break;
       case "open-app": P.actions.openApp(id); break;
       case "close-preview": P.actions.closeApp(); break;
       case "toggle-favorite": P.actions.toggleFavorite(id); break;
@@ -186,19 +278,20 @@
 
   document.addEventListener("change", function (e) {
     if (e.target.id === "sort-select") { P.state.sort = e.target.value; P.home.render(); }
+    if (e.target.id === "search-sort") { P.state.searchSort = e.target.value; P.search.renderResults(); }
     if (e.target.id === "rp-sort") P.reviews.setSort(e.target.value);
   });
 
-  var searchInput = document.getElementById("search-input");
-  searchInput.addEventListener("input", function (e) {
-    P.state.searchQuery = e.target.value.trim().toLowerCase();
-    P.search.render();
+  document.addEventListener("input", function (e) {
+    if (e.target.id !== "search-input") return;
+    P.search.onInput(e.target.value);
   });
-  searchInput.addEventListener("keydown", function (e) {
-    if (e.key === "Enter") { P.search.remember(); searchInput.blur(); }
-  });
-
   document.addEventListener("keydown", function (e) {
+    if (e.target && e.target.id === "search-input" && e.key === "Enter") {
+      P.search.remember();
+      e.target.blur();
+      return;
+    }
     if (P.preview.isViewerOpen()) {
       if (e.key === "ArrowLeft") P.preview.stepViewer(-1);
       else if (e.key === "ArrowRight") P.preview.stepViewer(1);
@@ -209,19 +302,19 @@
     else if (document.getElementById("share-sheet").classList.contains("is-open")) P.share.close();
     else if (P.reviews.isOpen()) P.reviews.close();
     else if (P.state.openId) P.actions.closeApp();
-    else if (P.search.isOpen()) P.search.close();
+    else if (P.state.tab === "search") setTab("apps");
   });
 
-  // Android back / browser back: age sheet/viewer, tarpor route
+  // Android back / browser back: close overlays first, then sync routes
   window.addEventListener("popstate", function () {
     if (ui.handlePop()) return;
     syncRoute();
   });
 
-  // Pull to refresh (home e, top e thakle)
+  // Pull to refresh on Apps/Games tab
   var touchStartY = null;
   function overlayOpen() {
-    return P.state.openId || P.search.isOpen() || P.reviews.isOpen() || ui.isSheetOpen() || P.preview.isViewerOpen();
+    return P.state.openId || P.reviews.isOpen() || ui.isSheetOpen() || P.preview.isViewerOpen() || (P.account && P.account.isOpen()) || (P.admin && P.admin.isOpen());
   }
   document.addEventListener("touchstart", function (e) {
     touchStartY = window.scrollY === 0 && !overlayOpen() ? e.touches[0].clientY : null;
@@ -230,20 +323,22 @@
     if (touchStartY == null) return;
     var dy = e.changedTouches[0].clientY - touchStartY;
     touchStartY = null;
-    if (dy > 90) { P.home.render(); ui.toast(t("pullRefresh")); }
+    if (dy > 90) { renderActiveTab(); ui.toast(t("pullRefresh")); }
   }, { passive: true });
 
   // ---------- Init ----------
   applyBranding();
   buildTabbar();
-  P.home.render();                 // skeleton
+  if (!document.getElementById("main").children.length) {
+    P.home.render(); // skeleton only when no SSR HTML present
+  }
   P.live.onStatus(paintStatus);
   P.live.init();
 
   P.live.onReady(function () { P.state.loaded = true; P.refresh(); });
   setTimeout(function () {
     if (!P.state.loaded) { P.state.loaded = true; P.refresh(); }
-  }, 2500);
+  }, 1500);
 
   syncRoute();
 

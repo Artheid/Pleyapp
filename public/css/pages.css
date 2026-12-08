@@ -403,3 +403,120 @@ button, a, [data-action] { touch-action: manipulation; }
 .pv-sec { border-top: 8px solid var(--surface); }
 .pv-sec:first-of-type { border-top: 0; }
 .pv-sim small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
+
+.pv-badges-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.pv-verified {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 99px;
+  background: color-mix(in srgb, #01875f 12%, transparent);
+  color: #01875f;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.pv-verified .icon-svg {
+  width: 14px;
+  height: 14px;
+}
+
+.pv-sec-card {
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  border-radius: 14px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+
+.pv-sec-badge {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #01875f;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.pv-hash-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 6px;
+  border-top: 1px solid var(--line);
+}
+
+.pv-hash-row small {
+  display: block;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.pv-hash-row code {
+  font-size: 12px;
+  word-break: break-all;
+}
+
+.pv-perms small {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.pv-perms .pv-tags {
+  margin-top: 8px;
+}
+
+.pv-releases {
+  margin-top: 12px;
+  border-radius: 12px;
+  background: var(--surface);
+  padding: 10px 14px;
+}
+
+.pv-releases summary {
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--brand);
+}
+
+.pv-releases__list {
+  display: grid;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.pv-rel-item {
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+  display: grid;
+  gap: 4px;
+  font-size: 13px;
+}
+
+.pv-rel-item__top {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.pv-rel-item__top small {
+  color: var(--muted);
+}
+
+.pv-rel-dl {
+  justify-self: start;
+  margin-top: 4px;
+  text-decoration: none;
+}
+

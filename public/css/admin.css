@@ -1,0 +1,323 @@
+/* admin.css — protected PleyApp Studio Admin (/admin/) */
+#admin-page {
+  position: fixed;
+  inset: 0;
+  z-index: 88;
+  overflow-y: auto;
+  background: var(--bg);
+  color: var(--text);
+  transform: translateX(100%);
+  visibility: hidden;
+  transition: transform 0.22s ease, visibility 0.22s;
+}
+
+#admin-page.is-open {
+  transform: none;
+  visibility: visible;
+}
+
+body.admin-open {
+  overflow: hidden;
+}
+
+body.admin-open .top,
+body.admin-open #main,
+body.admin-open #tabbar,
+body.admin-open #preview,
+body.admin-open #reviews-page,
+body.admin-open #account-page {
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+
+.ad-wrap {
+  min-height: 100dvh;
+  padding-bottom: calc(32px + env(safe-area-inset-bottom, 0px));
+}
+
+.ad-top {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 60px;
+  padding: 8px max(16px, calc((100vw - 920px) / 2));
+  background: color-mix(in srgb, var(--bg) 94%, transparent);
+  border-bottom: 1px solid var(--line);
+  backdrop-filter: blur(12px);
+}
+
+.ad-top h1 {
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.ad-top small {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.ad-top__actions {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ad-pill {
+  padding: 4px 10px;
+  border-radius: 99px;
+  background: var(--brand-soft);
+  color: var(--brand);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.ad-pill--live {
+  background: color-mix(in srgb, #188038 15%, transparent);
+  color: #137333;
+}
+
+[data-theme="dark"] .ad-pill--live {
+  color: #81c995;
+}
+
+.ad-lock-btn {
+  font-size: 12px;
+  padding: 6px 12px;
+}
+
+.ad-body {
+  width: min(100% - 28px, 860px);
+  margin: 18px auto 0;
+  display: grid;
+  gap: 14px;
+}
+
+.ad-gate {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  gap: 10px;
+  padding: 28px 20px;
+}
+
+.ad-login-card {
+  width: min(100%, 420px);
+  margin: 22px auto 0;
+  padding: 28px 22px;
+}
+
+.ad-gate__icon {
+  width: 52px;
+  height: 52px;
+  border-radius: 16px;
+  background: var(--brand-soft);
+  color: var(--brand);
+  display: grid;
+  place-items: center;
+}
+
+.ad-gate__icon.is-denied {
+  background: color-mix(in srgb, var(--danger) 14%, transparent);
+  color: var(--danger);
+}
+
+.ad-gate__btns {
+  width: min(100%, 320px);
+  display: grid;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.ad-signed-note {
+  font-size: 13px;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 8px 12px;
+}
+
+.ad-login-form {
+  width: 100%;
+  display: grid;
+  gap: 12px;
+  text-align: left;
+  margin-top: 4px;
+}
+
+.ad-login-form label {
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.ad-login-form input {
+  width: 100%;
+  padding: 11px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 14px;
+}
+
+.ad-pass-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.ad-pass-wrap input {
+  padding-right: 64px;
+}
+
+.ad-eye-btn {
+  position: absolute;
+  right: 8px;
+  padding: 5px 10px;
+  border-radius: 8px;
+  border: none;
+  background: transparent;
+  color: var(--brand);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ad-sec-footnote {
+  width: 100%;
+  display: grid;
+  gap: 8px;
+  margin-top: 6px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.ad-back-link {
+  background: none;
+  border: none;
+  color: var(--brand);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 4px;
+}
+
+.ad-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.ad-app-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ad-form {
+  display: grid;
+  gap: 12px;
+}
+
+.ad-form label {
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.ad-form input:not([type="checkbox"]),
+.ad-form select,
+.ad-form textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 14px;
+}
+
+.ad-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 10px;
+}
+
+.ad-checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  padding: 4px 0;
+}
+
+.ad-check {
+  display: inline-flex !important;
+  align-items: center;
+  gap: 8px;
+  font-weight: 500 !important;
+  cursor: pointer;
+}
+
+.ad-form__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.is-danger-btn {
+  background: color-mix(in srgb, var(--danger) 12%, transparent) !important;
+  color: var(--danger) !important;
+}
+
+.ad-rev-list {
+  display: grid;
+  gap: 12px;
+}
+
+.ad-rev-row {
+  padding: 12px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  display: grid;
+  gap: 8px;
+}
+
+.ad-rev-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.ad-report-pill {
+  margin-left: auto;
+  padding: 2px 8px;
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--danger) 15%, transparent);
+  color: var(--danger);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.ad-rev-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.ad-reply-input {
+  flex: 1 1 200px;
+}

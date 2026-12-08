@@ -13,6 +13,8 @@
     download: '<path d="M12 3v12M7 10l5 5 5-5M5 21h14"/>',
     open:     '<path d="M14 4h6v6M20 4l-9 9M19 14v5a1 1 0 01-1 1H5a1 1 0 01-1-1V6a1 1 0 011-1h5"/>',
     close:    '<path d="M6 6l12 12M18 6L6 18"/>',
+    shield:   '<path d="M12 3l7 3v5c0 4.6-3 8.8-7 10-4-1.2-7-5.4-7-10V6l7-3z"/><path d="M9.5 12l1.8 1.8L15 10"/>',
+    install:  '<rect x="6" y="2" width="12" height="20" rx="2"/><path d="M12 7v7M9 11l3 3 3-3M10 18h4"/>',
     settings: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-1.7 1.7-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5v.2h-2.4v-.2a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1L8 17l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H6.7v-2.4h.2a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.9L8 8.6l1.7-1.7.1.1a1.7 1.7 0 0 0 1.9.3 1.7 1.7 0 0 0 1-1.5v-.2h2.4v.2a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1 1.7 1.7-.1.1a1.7 1.7 0 0 0-.3 1.9 1.7 1.7 0 0 0 1.5 1h.2V14h-.2a1.7 1.7 0 0 0-1.5 1Z"/>'
   };
 
@@ -49,19 +51,23 @@
     var inner;
 
     var iconSrc = app.iconUrl ? Pley.ui.assetUrl(app.iconUrl) : "";
-    if (iconSrc) {
-      inner = '<img src="' + Pley.ui.esc(iconSrc) + '" alt="" loading="lazy" ' +
-        'style="width:100%;height:100%;object-fit:cover">';
-    } else if (app.glyph) {
-      inner = '<svg viewBox="0 0 48 48" width="' + size + '" height="' + size + '" aria-hidden="true">' +
+    var letter = String(app.name || "?").trim().charAt(0).toUpperCase();
+    var fallback = app.glyph
+      ? '<svg viewBox="0 0 48 48" width="' + size + '" height="' + size + '" aria-hidden="true">' +
         '<g fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">' +
-        '<path d="' + app.glyph + '"/></g></svg>';
-    } else {
-      var letter = String(app.name || "?").trim().charAt(0).toUpperCase();
-      inner = '<svg viewBox="0 0 64 64" width="' + size + '" height="' + size + '" aria-hidden="true">' +
+        '<path d="' + app.glyph + '"/></g></svg>'
+      : '<svg viewBox="0 0 64 64" width="' + size + '" height="' + size + '" aria-hidden="true">' +
         '<text x="32" y="43" text-anchor="middle" font-family="Roboto,system-ui,sans-serif" ' +
         'font-size="30" font-weight="500" fill="#fff">' + Pley.ui.esc(letter) + '</text></svg>';
+
+    if (iconSrc) {
+      inner = fallback + '<img src="' + Pley.ui.esc(iconSrc) + '" alt="" loading="lazy" ' +
+        'onerror="this.style.display=\'none\'" ' +
+        'style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover">';
+      return '<div class="app-icon" style="position:relative;width:' + size + 'px;height:' + size + 'px;border-radius:' + radius + 'px;' +
+        'background:linear-gradient(135deg,' + c[0] + ',' + c[1] + ')">' + inner + '</div>';
     }
+    inner = fallback;
 
     return '<div class="app-icon" style="width:' + size + 'px;height:' + size + 'px;border-radius:' + radius + 'px;' +
       'background:linear-gradient(135deg,' + c[0] + ',' + c[1] + ')">' + inner + '</div>';
@@ -71,7 +77,7 @@
   function logo(size) {
     var src = Pley.config.site.logo ? Pley.ui.assetUrl(Pley.config.site.logo) : "";
     if (src) {
-      return '<img src="' + Pley.ui.esc(Pley.ui.assetUrl(src)) + '" alt="' + Pley.ui.esc(Pley.config.site.name) +
+      return '<img src="' + Pley.ui.esc(src) + '" alt="' + Pley.ui.esc(Pley.config.site.name) +
         '" style="width:' + size + 'px;height:' + size + 'px;object-fit:contain">';
     }
     return '<svg viewBox="0 0 64 64" width="' + size + '" height="' + size + '" aria-hidden="true">' + PLAY_PATH + '</svg>';
@@ -85,12 +91,14 @@
   }
 
   var TAB_ICONS = {
-    home:  '<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/>',
-    games: '<path d="M7 9h10a4 4 0 0 1 4 4v1a3 3 0 0 1-5 2l-1-1h-4l-1 1a3 3 0 0 1-5-2v-1a4 4 0 0 1 4-4z"/><path d="M8 12v3M6.5 13.5h3"/>',
-    saved: '<path d="M6 4h12v17l-6-4-6 4z"/>'
+    apps:    '<rect x="4" y="4" width="7" height="7" rx="1.8"/><rect x="13" y="4" width="7" height="7" rx="1.8"/><rect x="4" y="13" width="7" height="7" rx="1.8"/><rect x="13" y="13" width="7" height="7" rx="1.8"/>',
+    home:    '<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/>',
+    games:   '<path d="M7 9h10a4 4 0 0 1 4 4v1a3 3 0 0 1-5 2l-1-1h-4l-1 1a3 3 0 0 1-5-2v-1a4 4 0 0 1 4-4z"/><path d="M8 12v3M6.5 13.5h3"/>',
+    profile: '<circle cx="12" cy="8" r="4"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/>',
+    saved:   '<path d="M6 4h12v17l-6-4-6 4z"/>'
   };
   function tabIcon(name) {
-    var body = name === "search" ? ICONS.search : TAB_ICONS[name];
+    var body = name === "search" ? ICONS.search : (TAB_ICONS[name] || TAB_ICONS.apps);
     return '<svg class="icon-svg" viewBox="0 0 24 24" aria-hidden="true">' + body + '</svg>';
   }
 

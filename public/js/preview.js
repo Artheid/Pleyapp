@@ -6,7 +6,7 @@
   "use strict";
 
   var P = Pley, ui = P.ui, t = ui.t, esc = ui.esc;
-  var observer = null, viewerOpen = false, viewerAppId = null;
+  var viewerOpen = false;
 
   var ARROW = '<svg class="icon-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>';
   var CLOSE = '<svg class="icon-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
@@ -43,7 +43,6 @@
 
   function close(options) {
     options = options || {};
-    teardownBar();
     P.reviews.release("preview");
     document.getElementById("preview").classList.remove("is-open");
     P.state.openId = null;
@@ -52,7 +51,8 @@
     }
     setOG(null);
     ui.lockScroll(false);
-    P.home.render();
+    if (P.refresh) P.refresh();
+    else P.home.render();
   }
 
   // ---------- Sections ----------
@@ -69,22 +69,30 @@
   }
 
   function header(app) {
+    var verifiedBadge = app.verified !== false
+      ? '<span class="pv-verified">' + P.art.uiIcon("shield", { small: true }) + ' Verified APK</span>'
+      : '';
     return '<div class="pv-head">' +
         P.art.appIcon(app, 96) +
         '<div class="pv-head__text">' +
           '<h1>' + esc(app.name) + '</h1>' +
           (app.developer ? '<div class="pv-dev">' + esc(app.developer) + '</div>' : '') +
-          (app.category ? '<div class="pv-cat">' + esc(app.category) + '</div>' : '') +
-          (app.containsAds ? '<span class="pv-ads-badge">Contains ads</span>' : '') +
-          ui.updatedBadge(app) +
+          '<div class="pv-badges-row">' +
+            (app.category ? '<span class="pv-cat">' + esc(app.category) + '</span>' : '') +
+            verifiedBadge +
+            (app.containsAds ? '<span class="pv-ads-badge">Contains ads</span>' : '') +
+          '</div>' +
         '</div>' +
       '</div>';
   }
 
   function statsInner(app) {
     var s = ui.liveStat(app.id);
+    var ratingLabel = s.ratingCount
+      ? ui.compact(s.ratingCount) + " " + (s.ratingCount === 1 ? t("ratingSingle") : t("ratings"))
+      : t("rating");
     var items = [
-      [(s.rating == null ? "0.0" : (s.rating * 2).toFixed(1)) + "/10.0 ★", s.ratingCount ? ui.compact(s.ratingCount) + " " + t("reviews") : t("rating")],
+      [ui.ratingText(app.id), ratingLabel],
       [ui.compact(s.downloads), t("downloads")],
       [ui.compact(s.saves), t("saved")],
       [ui.compact(s.views), t("views")]
@@ -110,7 +118,7 @@
     var imgs = app.screenshots.map(function (src, i) {
       var url = ui.assetUrl(src);
       if (!url) return "";
-      return '<img src="' + esc(url) + '" alt="Screenshot ' + (i + 1) + '" loading="lazy" data-action="open-shot" data-id="' +
+      return '<img src="' + esc(url) + '" alt="Screenshot ' + (i + 1) + '" loading="lazy" onerror="this.style.display=\'none\'" data-action="open-shot" data-id="' +
         esc(app.id) + '" data-value="' + i + '">';
     }).join("");
     if (!imgs) return "";
@@ -140,13 +148,47 @@
   }
 
   function whatsNew(app) {
-    if (!app.whatsNew) return "";
     var meta = [];
     if (app.version) meta.push(t("version") + " " + app.version);
     if (app.updated) meta.push(t("updated") + " " + ui.relTime(app.updated));
+    var history = Array.isArray(app.releases) && app.releases.length ? app.releases : [];
+    var historyHtml = "";
+    if (history.length) {
+      historyHtml = '<details class="pv-releases"><summary>Release history (' + history.length + ')</summary><div class="pv-releases__list">' +
+        history.map(function (rel) {
+          var relUrl = rel.downloadUrl ? ui.safeUrl(rel.downloadUrl, false) : "";
+          return '<div class="pv-rel-item">' +
+            '<div class="pv-rel-item__top"><b>' + esc(rel.version || app.version || "Release") + '</b>' +
+              '<small>' + esc([rel.date, rel.size].filter(Boolean).join(" · ")) + '</small></div>' +
+            (rel.notes ? '<p>' + esc(rel.notes) + '</p>' : '') +
+            (relUrl ? '<a class="btn-sm is-alt pv-rel-dl" href="' + esc(relUrl) + '" download rel="noopener noreferrer" data-track="download" data-id="' + esc(app.id) + '">Download ' + esc(rel.version || "") + '</a>' : '') +
+          '</div>';
+        }).join("") + '</div></details>';
+    }
+    if (!app.whatsNew && !historyHtml) return "";
     return section(t("whatsNew"),
-      '<p class="pv-news">' + esc(app.whatsNew) + '</p>' +
-      (meta.length ? '<div class="pv-meta">' + meta.map(esc).join(" · ") + '</div>' : ''));
+      (app.whatsNew ? '<p class="pv-news">' + esc(app.whatsNew) + '</p>' : '') +
+      (meta.length ? '<div class="pv-meta">' + meta.map(esc).join(" · ") + '</div>' : '') +
+      historyHtml);
+  }
+
+  function securitySection(app) {
+    var perms = Array.isArray(app.permissions) ? app.permissions.filter(Boolean) : [];
+    var sha = app.sha256 ? String(app.sha256).trim() : "";
+    var verifyLabel = app.verified !== false ? "Verified official build by " + (app.developer || "Artheid Studio") : "Community package";
+    return section("Security & Permissions",
+      '<div class="pv-sec-card">' +
+        '<div class="pv-sec-badge">' + P.art.uiIcon("shield", { small: true }) + '<span>' + esc(verifyLabel) + '</span></div>' +
+        (sha
+          ? '<div class="pv-hash-row"><div><small>SHA-256 Checksum</small><code>' + esc(sha) + '</code></div>' +
+              '<button type="button" class="btn-sm is-alt" data-action="copy-hash" data-value="' + esc(sha) + '">Copy</button></div>'
+          : '<p class="pv-meta">Official GitHub Release package over HTTPS.</p>') +
+        (perms.length
+          ? '<div class="pv-perms"><small>App permissions:</small><div class="pv-tags">' +
+              perms.map(function (p) { return '<span class="pv-tag">' + esc(p) + '</span>'; }).join("") +
+            '</div></div>'
+          : '') +
+      '</div>');
   }
 
   function appInfo(app) {
@@ -198,6 +240,7 @@
             about(app) +
             reviewsSection(app) +
             whatsNew(app) +
+            securitySection(app) +
             appInfo(app) +
           '</div>' +
           '<aside class="pv-side">' +
@@ -206,8 +249,6 @@
           '</aside>' +
         '</div>' +
       '</div>';
-
-    setupBar(app);
   }
 
   // Live: shudhu stats + reviews paint. Form/scroll nosto hoy na.
@@ -225,30 +266,6 @@
     P.reviews.repaint();
   }
 
-  // ---------- Sticky install bar ----------
-  function teardownBar() {
-    if (observer) { observer.disconnect(); observer = null; }
-    var bar = document.getElementById("pv-bar");
-    if (bar) { bar.classList.remove("is-show"); bar.innerHTML = ""; }
-  }
-
-  function setupBar(app) {
-    teardownBar();
-    var bar = document.getElementById("pv-bar");
-    var link = ui.primaryLink(app, "btn-pill");
-    if (!bar || !link || !("IntersectionObserver" in window)) return;
-    bar.innerHTML = '<div class="pv-bar__in">' + P.art.appIcon(app, 40) +
-      '<div class="pv-bar__text"><b>' + esc(app.name) + '</b>' +
-      (app.developer ? '<small>' + esc(app.developer) + '</small>' : '') + '</div>' + link + '</div>';
-    var target = document.querySelector("#preview .pv-actions");
-    if (!target) return;
-    observer = new IntersectionObserver(function (entries) {
-      var e = entries[0];
-      bar.classList.toggle("is-show", !e.isIntersecting && e.boundingClientRect.top < 0);
-    }, { root: document.getElementById("preview"), threshold: 0 });
-    observer.observe(target);
-  }
-
   // ---------- Screenshot viewer ----------
   function viewerEl() { return document.getElementById("viewer"); }
 
@@ -260,7 +277,6 @@
   function openViewer(appId, index) {
     var app = P.find(appId);
     if (!app || !app.screenshots || !app.screenshots.length) return;
-    viewerAppId = appId;
     var el = viewerEl();
     el.innerHTML =
       '<div class="viewer__bar"><span id="viewer-count"></span>' +
@@ -271,20 +287,34 @@
           return url ? '<div class="viewer__slide"><img src="' + esc(url) + '" alt=""></div>' : "";
         }).join("") +
       '</div>' +
-      '<button class="viewer__nav viewer__nav--prev" data-action="viewer-prev" aria-label="Previous">' + PREV + '</button>' +
-      '<button class="viewer__nav viewer__nav--next" data-action="viewer-next" aria-label="Next">' + ARROW + '</button>';
+      '<button class="viewer__nav viewer__nav--prev" id="viewer-prev" data-action="viewer-prev" aria-label="Previous">' + PREV + '</button>' +
+      '<button class="viewer__nav viewer__nav--next" id="viewer-next" data-action="viewer-next" aria-label="Next">' + ARROW + '</button>';
     el.classList.add("is-open");
 
     var track = document.getElementById("viewer-track");
     var total = app.screenshots.length;
+    var targetIndex = Math.max(0, Math.min(total - 1, Number(index) || 0));
     function count() {
-      var i = Math.round(track.scrollLeft / Math.max(1, track.clientWidth));
-      document.getElementById("viewer-count").textContent = (i + 1) + " / " + total;
+      var i = Math.max(0, Math.min(total - 1, Math.round(track.scrollLeft / Math.max(1, track.clientWidth))));
+      var countEl = document.getElementById("viewer-count");
+      if (countEl) countEl.textContent = (i + 1) + " / " + total;
+      var prevBtn = document.getElementById("viewer-prev");
+      var nextBtn = document.getElementById("viewer-next");
+      if (prevBtn) { prevBtn.disabled = i <= 0; prevBtn.style.opacity = i <= 0 ? "0.35" : ""; }
+      if (nextBtn) { nextBtn.disabled = i >= total - 1; nextBtn.style.opacity = i >= total - 1 ? "0.35" : ""; }
+    }
+    function jumpToInitial() {
+      if (track.clientWidth > 0) {
+        track.style.scrollSnapType = "none";
+        track.scrollLeft = targetIndex * track.clientWidth;
+        track.style.scrollSnapType = "";
+      }
+      count();
     }
     track.addEventListener("scroll", count, { passive: true });
     requestAnimationFrame(function () {
-      track.scrollLeft = index * track.clientWidth;
-      count();
+      jumpToInitial();
+      setTimeout(jumpToInitial, 40);
     });
     if (!viewerOpen) { viewerOpen = true; ui.openOverlay(hideViewer); }
   }
@@ -308,8 +338,8 @@
   }
   function setOG(app) {
     var site = P.config.site;
-    var title = app ? app.name + " - " + site.name : site.name;
-    var desc = app ? (app.shortDescription || app.description || "Discover " + app.name + " on PleyApp.") : "Discover apps and games on PleyApp.";
+    var title = app ? app.name + " - " + site.name : site.name + " – Official Android Apps, Tools & Entertainment Store";
+    var desc = app ? (app.shortDescription || app.description || "Discover " + app.name + " on PleyApp.") : "Discover and download verified Android apps, emergency tools, utilities, and live entertainment directly from Artheid Studio on PleyApp.";
     var image = app && app.iconUrl ? ui.assetUrl(app.iconUrl) : ui.assetUrl(site.logo);
     var url = app ? P.urlFor(app) : location.origin + "/";
 
@@ -319,7 +349,10 @@
     ensureMeta("property", "og:description").setAttribute("content", desc.slice(0, 155));
     ensureMeta("property", "og:image").setAttribute("content", image);
     ensureMeta("property", "og:url").setAttribute("content", url);
-    ensureMeta("name", "twitter:card").setAttribute("content", "summary");
+    ensureMeta("name", "twitter:card").setAttribute("content", app ? "summary" : "summary_large_image");
+    ensureMeta("name", "twitter:title").setAttribute("content", title);
+    ensureMeta("name", "twitter:description").setAttribute("content", desc.slice(0, 155));
+    ensureMeta("name", "twitter:image").setAttribute("content", image);
     var canonical = document.querySelector('link[rel="canonical"]');
     if (canonical) canonical.href = url;
   }

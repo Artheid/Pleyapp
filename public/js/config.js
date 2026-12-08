@@ -10,6 +10,7 @@ window.Pley = {
 
     site: {
       name: "PleyApp",
+      siteUrl: "https://pleyapp.artheid.workers.dev",
       version: "1.0.0",
       developer: "Artheid Studio",
       logo: "data/pleyapp-logo.jpg",               
@@ -18,7 +19,8 @@ window.Pley = {
       splashMs: 1300,
       carouselMs: 4200,
       newAppsCount: 5,
-      updatedDays: 14
+      updatedDays: 14,
+      adminEmails: ["artheidstudio@gmail.com"]
     },
 
     // App icon er colour pair (naam diye auto pick hoy)
@@ -31,7 +33,7 @@ window.Pley = {
       ["#ffb300", "#ff6f00"]
     ],
 
-    categories: ["All", "Emergency", "Tools"],
+    categories: ["All", "Emergency", "Entertainment", "Tools"],
 
     // Push notification: Firebase Console > Project settings > Cloud Messaging > Web Push certificates theke key
     push: { vapidKey: "" },
@@ -69,8 +71,9 @@ window.Pley = {
 
     text: {
       searchPlaceholder: "Search apps & games",
-      searchHint: "Search with app name",
-      searchNoMatch: 'No match found: "{q}"',
+      searchHint: "Search by app name, category, or feature",
+      searchNoMatch: 'No match found for "{q}"',
+      sortRelevance: "Relevance",
 
       newApps: "New apps",
       recent: "Recently opened",
@@ -105,7 +108,9 @@ window.Pley = {
       rating: "Rating",
       age: "Age",
       reviews: "reviews",
+      reviewSingle: "review",
       ratings: "ratings",
+      ratingSingle: "rating",
       downloads: "Downloads",
       views: "Views",
       saved: "Saved",
@@ -123,14 +128,16 @@ window.Pley = {
       shareClose: "Close",
 
       toastSaved: "Saved",
-      toastRemoved: "Remove in saved list",
-      toastCopied: "Link copy",
-      toastNoLink: "No link here",
-      tabHome: "Home",
+      toastRemoved: "Removed from saved list",
+      toastCopied: "Link copied",
+      toastNoLink: "No link available",
+      tabApps: "Apps",
+      tabHome: "Apps",
       tabGames: "Games",
       tabSearch: "Search",
+      tabProfile: "Profile",
       tabSaved: "Saved",
-      emptyGames: "No games yet",
+      emptyGames: "No games published yet. Check back soon!",
       emptySaved: "Nothing saved yet",
       trending: "Trending now",
       reviewsTitle: "Ratings & reviews",
@@ -157,6 +164,7 @@ window.Pley = {
       wasHelpful: "Was this review helpful?",
       yes: "Yes",
       no: "No",
+      helpfulSingle: "1 person found this review helpful",
       helpfulCount: "{n} people found this review helpful",
       readMore: "Read more",
       reviewYou: "You",

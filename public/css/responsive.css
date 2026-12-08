@@ -9,23 +9,7 @@ button:focus-visible, a:focus-visible, select:focus-visible { outline: 2px solid
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
 }
 
-/* ---------- Install bar + screenshot viewer + recent searches (all sizes) ---------- */
-.pv-bar {
-  position: fixed;
-  left: 0; right: 0; bottom: 0;
-  z-index: 72;
-  padding: 10px 16px calc(10px + env(safe-area-inset-bottom, 0px));
-  background: var(--bg);
-  box-shadow: 0 -2px 12px rgba(0, 0, 0, 0.14);
-  transform: translateY(110%);
-  transition: transform 0.25s;
-}
-.pv-bar.is-show { transform: none; }
-.pv-bar__in { max-width: 760px; margin: 0 auto; display: flex; align-items: center; gap: 12px; }
-.pv-bar__text { flex: 1; min-width: 0; }
-.pv-bar__text b { display: block; font-size: 15px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.pv-bar__text small { color: var(--muted); font-size: 12px; }
-
+/* ---------- Screenshot viewer + recent searches (all sizes) ---------- */
 .pv-shots img { cursor: zoom-in; }
 
 .viewer {
@@ -100,7 +84,7 @@ button:focus-visible, a:focus-visible, select:focus-visible { outline: 2px solid
   .tab__pill { width: 56px; }
 
   .app-list { grid-template-columns: 1fr 1fr; column-gap: 28px; }
-  .feature-card { flex-basis: 420px; height: 230px; }
+  .feature-card { flex-basis: 420px; height: 160px; }
   .feature, .strip { scroll-snap-type: none; }
 
   .sheet-overlay { align-items: center; }
@@ -119,7 +103,6 @@ button:focus-visible, a:focus-visible, select:focus-visible { outline: 2px solid
   .pv-side .pv-sim { flex: none; width: auto; display: grid; grid-template-columns: 72px 1fr; column-gap: 14px; row-gap: 2px; align-items: center; }
   .pv-side .pv-sim > :first-child { grid-row: 1 / span 2; }
   .pv-sec { border-top: 1px solid var(--line); }
-  .pv-bar { display: none; }
   .pv-top { padding: 0 20px; }
   .pv-shots img { height: 400px; }
 
@@ -132,7 +115,7 @@ button:focus-visible, a:focus-visible, select:focus-visible { outline: 2px solid
 @media (min-width: 1100px) {
   .wrap { max-width: 1240px; }
   .app-list { grid-template-columns: repeat(3, 1fr); }
-  .feature-card { flex-basis: 440px; height: 240px; }
+  .feature-card { flex-basis: 420px; height: 160px; }
   .strip-item { flex-basis: 132px; }
 }
 
