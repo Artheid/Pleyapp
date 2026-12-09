@@ -29,7 +29,9 @@
   function updateOnlineBar() {
     var bar = document.getElementById("offline-bar");
     if (!bar) return;
-    bar.hidden = typeof navigator !== "undefined" ? navigator.onLine !== false : true;
+    var isOffline = typeof navigator !== "undefined" && navigator.onLine === false;
+    bar.hidden = !isOffline;
+    bar.textContent = isOffline ? "Offline mode — showing cached catalog" : "";
   }
 
   window.addEventListener("beforeinstallprompt", function (e) {
@@ -98,13 +100,63 @@
     return '<button type="button" class="ac-page-row" data-action="pwa-install"><span><b>Install PleyApp</b><small>' + esc(sub) + '</small></span><strong>›</strong></button>';
   }
 
+  var waitingWorker = null;
+  var updateDismissed = false;
+  var refreshing = false;
+
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.addEventListener("controllerchange", function () {
+      if (refreshing) return;
+      refreshing = true;
+      location.reload();
+    });
+  }
+
+  function renderUpdateBar() {
+    var bar = document.getElementById("pwa-update-bar");
+    if (!bar) return;
+    if (!waitingWorker || updateDismissed) {
+      bar.hidden = true;
+      bar.innerHTML = "";
+      return;
+    }
+    bar.hidden = false;
+    bar.innerHTML =
+      '<span>A new update of PleyApp is ready</span>' +
+      '<div class="update-bar__actions">' +
+        '<button type="button" class="btn-sm" data-action="pwa-apply-update">Update</button>' +
+        '<button type="button" class="btn-sm is-alt" data-action="pwa-dismiss-update">Later</button>' +
+      '</div>';
+  }
+
+  function setWaitingWorker(worker) {
+    if (!worker) return;
+    waitingWorker = worker;
+    updateDismissed = false;
+    renderUpdateBar();
+  }
+
+  function applyUpdate() {
+    if (!waitingWorker) return;
+    waitingWorker.postMessage({ type: "SKIP_WAITING" });
+  }
+
+  function dismissUpdate() {
+    updateDismissed = true;
+    renderUpdateBar();
+  }
+
   updateOnlineBar();
+  renderUpdateBar();
 
   P.pwa = {
     bannerHtml: bannerHtml,
     profileCardHtml: profileCardHtml,
     triggerInstall: triggerInstall,
     dismiss: dismiss,
-    isStandalone: isStandalone
+    isStandalone: isStandalone,
+    setWaitingWorker: setWaitingWorker,
+    applyUpdate: applyUpdate,
+    dismissUpdate: dismissUpdate
   };
 })();

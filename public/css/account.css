@@ -48,7 +48,6 @@
 .brand #brand-name { font-size: 19px; font-weight: 700; letter-spacing: -.25px; }
 .brand__logo { border-radius: 10px; overflow: hidden; }
 button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible, textarea:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
-.status { margin-left: auto; }
 
 /* Global store UI: remove excessive decoration and make touch targets consistent. */
 .section h2 { font-size: 19px; letter-spacing: -.2px; }

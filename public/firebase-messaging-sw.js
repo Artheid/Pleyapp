@@ -1,12 +1,12 @@
 /* PleyApp service worker: network-first shell cache with optional FCM support. */
-var CACHE = "pley-v13";
+var CACHE = "pley-v17";
 var SHELL = [
   "/", "/index.html", "/manifest.json",
   "/pwa-192x192.png", "/pwa-512x512.png", "/pwa-maskable-512x512.png", "/apple-touch-icon.png",
   "/css/base.css", "/css/components.css", "/css/pages.css", "/css/reviews.css", "/css/account.css", "/css/admin.css", "/css/responsive.css",
   "/js/config.js", "/js/firebase.js", "/js/store.js", "/js/art.js", "/js/ui.js",
   "/js/share.js", "/js/home.js", "/js/search.js", "/js/preview.js", "/js/reviews.js", "/js/account.js", "/js/pwa.js", "/js/admin.js", "/js/app.js",
-  "/data/apps.js", "/data/pleyapp-logo.jpg",
+  "/data/apps.js", "/data/apps.json", "/data/pleyapp-logo.jpg",
   "/assets/besd-logo.png", "/assets/photolock-logo.png", "/assets/artheid-weather.jpg", "/assets/qr_scan_and_convert_logo.png", "/assets/plusetv-logo.jpg"
 ];
 
@@ -40,7 +40,15 @@ self.addEventListener("install", function (event) {
     return Promise.all(SHELL.map(function (url) {
       return cache.add(url).catch(function () {});
     }));
-  }).then(function () { return self.skipWaiting(); }));
+  }).then(function () {
+    if (!self.registration || !self.registration.active) return self.skipWaiting();
+  }));
+});
+
+self.addEventListener("message", function (event) {
+  if (event.data && event.data.type === "SKIP_WAITING") {
+    self.skipWaiting();
+  }
 });
 
 self.addEventListener("activate", function (event) {
@@ -63,8 +71,9 @@ self.addEventListener("fetch", function (event) {
     }));
     return;
   }
+  var isPrivateRoute = /^\/(?:dash|admin|account)(?:\/|$)/i.test(url.pathname);
   event.respondWith(fetch(request).then(function (response) {
-    if (response && response.ok) {
+    if (response && response.ok && !isPrivateRoute) {
       var copy = response.clone();
       caches.open(CACHE).then(function (cache) { cache.put(request, copy); }).catch(function () {});
     }

@@ -1,5 +1,6 @@
 /**
- * home.js — Apps / Games tabs with Featured Carousel, Top Charts, Collections, Trending, and PWA prompt.
+ * home.js — Apps / Games tabs with Play Store-style top view switcher (All apps / Top charts),
+ * Featured Carousel, Collections, Trending, and PWA prompt without duplicate lists.
  */
 (function () {
   "use strict";
@@ -10,6 +11,11 @@
   var carouselTimer = null;
 
   function isGame(a) { return String(a.type || "app").toLowerCase() === "game"; }
+
+  function stopCarousel() {
+    clearInterval(carouselTimer);
+    carouselTimer = null;
+  }
 
   function featuredCard(app) {
     var s = ui.liveStat(app.id);
@@ -79,33 +85,60 @@
       '</div></div>';
   }
 
-  function trendingSection() {
-    var items = P.live.trending(6).map(function (x) { return P.find(x.id); }).filter(Boolean);
+  function trendingSection(tabApps) {
+    var idMap = {};
+    tabApps.forEach(function (a) { idMap[a.id] = a; });
+    var items = P.live.trending(6).map(function (x) { return idMap[x.id]; }).filter(Boolean);
     if (!items.length) return "";
     return section(t("trending")) + '<div class="strip">' + items.map(stripItem).join("") + '</div>';
   }
 
-  function topChartsSection(sourceApps) {
-    if (!sourceApps.length) return "";
-    var chartMode = P.state.chart || "free";
-    var ranked;
-    if (chartMode === "rating") ranked = ui.sortApps(sourceApps, "rating");
-    else if (chartMode === "downloads") ranked = ui.sortApps(sourceApps, "downloads");
-    else ranked = ui.sortApps(sourceApps.filter(function (a) { return !a.price || /free/i.test(a.price); }), "downloads");
+  function viewFilterBar(tab, activeView) {
+    var allLabel = tab === "games" ? t("tabGames") : t("allApps");
+    return '<div class="home-views" role="tablist" aria-label="Catalog view">' +
+      '<button type="button" role="tab" aria-selected="' + (activeView !== "charts") + '" class="home-view-btn' + (activeView !== "charts" ? " is-on" : "") + '" data-action="home-view" data-value="all">' + ui.esc(allLabel) + '</button>' +
+      '<button type="button" role="tab" aria-selected="' + (activeView === "charts") + '" class="home-view-btn' + (activeView === "charts" ? " is-on" : "") + '" data-action="home-view" data-value="charts">Top charts</button>' +
+    '</div>';
+  }
 
-    ranked = ranked.slice(0, 5);
+  function topChartsPage(sourceApps, tab) {
+    var state = P.state;
+    var filtered = sourceApps.filter(function (a) {
+      if (state.category !== "All" && a.category !== state.category) return false;
+      return true;
+    });
+    var chartMode = state.chart || "free";
+    var ranked;
+    if (chartMode === "rating") ranked = ui.sortApps(filtered, "rating");
+    else if (chartMode === "downloads") ranked = ui.sortApps(filtered, "downloads");
+    else ranked = ui.sortApps(filtered.filter(function (a) { return !a.price || /free/i.test(a.price); }), "downloads");
+
     var chartTabs = [
       ["free", "Top free"],
       ["downloads", "Most downloaded"],
       ["rating", "Top rated"]
     ];
-    return section("Top charts", ranked.length) +
+    var cats = categoriesFor(sourceApps);
+    var html = section(tab === "games" ? "Top chart games" : "Top charts", ranked.length) +
       '<div class="chips">' + chartTabs.map(function (c) {
-        return '<button type="button" class="chip' + (chartMode === c[0] ? " is-on" : "") + '" data-action="home-chart" data-value="' + c[0] + '">' + c[1] + '</button>';
-      }).join("") + '</div>' +
-      '<div class="app-list">' + ranked.map(function (app, idx) {
+        return '<button type="button" class="chip' + (chartMode === c[0] ? " is-on" : "") + '" data-action="home-chart" data-value="' + c[0] + '">' + ui.esc(c[1]) + '</button>';
+      }).join("") + '</div>';
+
+    if (cats.length > 2) {
+      html += '<div class="chips">' + cats.map(function (c) {
+        var on = c === state.category ? " is-on" : "";
+        return '<button type="button" class="chip' + on + '" data-action="home-category" data-value="' + ui.esc(c) + '">' + ui.esc(c) + '</button>';
+      }).join("") + '</div>';
+    }
+
+    if (ranked.length) {
+      html += '<div class="app-list">' + ranked.map(function (app, idx) {
         return ui.appRow(app, idx + 1);
       }).join("") + '</div>';
+    } else {
+      html += ui.emptyState(tab === "games" ? t("emptyGames") : t("emptyNoCategory"));
+    }
+    return html;
   }
 
   function collectionsSection(sourceApps) {
@@ -122,21 +155,35 @@
 
   function render() {
     var main = document.getElementById("main");
-    if (!P.state.loaded) { main.innerHTML = skeleton(); return; }
+    if (!main) return;
+    if (!P.state.loaded) { stopCarousel(); main.innerHTML = skeleton(); return; }
 
     var state = P.state, apps = P.apps, tab = state.tab;
-    var tabApps = tab === "games" ? apps.filter(isGame) : apps;
+    var tabApps = tab === "games" ? apps.filter(isGame) : apps.filter(function (a) { return !isGame(a); });
+    var activeView = state.homeView === "charts" ? "charts" : "all";
+    var html = "";
+
+    if (tabApps.length) {
+      html += viewFilterBar(tab, activeView);
+    }
+
+    if (activeView === "charts" && tabApps.length) {
+      stopCarousel();
+      html += topChartsPage(tabApps, tab);
+      main.innerHTML = html;
+      return;
+    }
+
     var base = tabApps.filter(function (a) {
       if (state.category !== "All" && a.category !== state.category) return false;
       if (state.collection && a.collection !== state.collection) return false;
       return true;
     });
     var list = ui.sortApps(base, state.sort);
-    var html = "";
 
     if (tab === "apps") {
       if (P.pwa && P.pwa.bannerHtml) html += P.pwa.bannerHtml();
-      var newest = ui.sortApps(apps, "latest").slice(0, P.config.site.newAppsCount);
+      var newest = ui.sortApps(tabApps, "latest").slice(0, P.config.site.newAppsCount);
       if (newest.length) {
         html += section(t("newApps")) +
           '<div class="feature" id="feature">' + newest.map(featuredCard).join("") + '</div>' + dots(newest.length);
@@ -148,24 +195,21 @@
         var n = noticeRows[0];
         html += '<div class="pa-notice"><b>' + ui.esc(n.title || "PleyApp notice") + '</b><small>' + ui.esc(n.description || "") + '</small></div>';
       }
-      html += topChartsSection(tabApps);
-      html += trendingSection();
+      html += trendingSection(tabApps);
 
-      var saved = apps.filter(function (a) { return P.store.isFavorite(a.id); });
+      var saved = tabApps.filter(function (a) { return P.store.isFavorite(a.id); });
       if (saved.length) html += section(t("saved"), saved.length) + '<div class="strip">' + saved.map(stripItem).join("") + '</div>';
-    } else if (tab === "games" && tabApps.length) {
-      html += topChartsSection(tabApps);
     }
 
     var title = tab === "games" ? t("tabGames") : t("allApps");
-    var empty = tab === "games" ? t("emptyGames") : (apps.length ? t("emptyNoCategory") : t("emptyNoApps"));
+    var empty = tab === "games" ? t("emptyGames") : (tabApps.length ? t("emptyNoCategory") : t("emptyNoApps"));
 
     var gameCats = categoriesFor(tabApps);
     html += section(title, list.length);
     if (tabApps.length || state.category !== "All") {
       html += '<div class="chips">' + gameCats.map(function (c) {
         var on = c === state.category ? " is-on" : "";
-        return '<button class="chip' + on + '" data-action="home-category" data-value="' + ui.esc(c) + '">' + ui.esc(c) + '</button>';
+        return '<button type="button" class="chip' + on + '" data-action="home-category" data-value="' + ui.esc(c) + '">' + ui.esc(c) + '</button>';
       }).join("") + '</div>' +
       collectionsSection(tabApps) +
       '<div class="toolbar"><span></span>' +
@@ -201,7 +245,7 @@
   }
 
   function startCarousel() {
-    clearInterval(carouselTimer);
+    stopCarousel();
     var feature = document.getElementById("feature");
     if (!feature || feature.children.length < 2) return;
 
@@ -218,7 +262,7 @@
     }, { passive: true });
 
     carouselTimer = setInterval(function () {
-      if (document.hidden || document.body.classList.contains("is-locked") || document.body.classList.contains("account-open")) return;
+      if (document.hidden || document.body.classList.contains("is-locked") || document.body.classList.contains("account-open") || document.body.classList.contains("admin-open")) return;
       index = (index + 1) % feature.children.length;
       var card = feature.children[index];
       var baseLeft = feature.firstElementChild ? feature.firstElementChild.offsetLeft : 0;
@@ -227,5 +271,5 @@
     }, P.config.site.carouselMs);
   }
 
-  P.home = { render: render, categories: categoriesFor };
+  P.home = { render: render, stopCarousel: stopCarousel, categories: categoriesFor };
 })();

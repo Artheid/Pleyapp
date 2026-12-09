@@ -39,6 +39,55 @@ const APPS_JS = path.join(PUBLIC_DIR, "data", "apps.js");
 
 let cachedAppsMtime = 0;
 let cachedApps = [];
+const ADMIN_PATH_RE = /^\/dash(?:\/|$)|^\/admin(?:\/|$)|^\/js\/admin\.js$|^\/css\/admin\.css$/i;
+const ADMIN_PAGE_RE = /^\/dash\/admin\/?$|^\/dash(?:\/|$)|^\/admin\/?$/i;
+const BOT_AI_UA_RE = /\b(?:[a-z0-9_-]*bot|crawler|spider|slurp|chatgpt-user|oai-searchbot|claude-web|anthropic-ai|google-extended|applebot-extended|meta-externalagent|cohere-ai|facebookexternalhit|facebot|adsbot-google|mediapartners-google|ia_archiver|diffbot|omgili)\b/i;
+
+function mergeCatalog(baseApps, remoteObj) {
+  const map = new Map();
+  for (const item of Array.isArray(baseApps) ? baseApps : []) {
+    if (item && item.id) map.set(item.id, item);
+  }
+  if (remoteObj && typeof remoteObj === "object") {
+    for (const id of Object.keys(remoteObj)) {
+      const row = remoteObj[id];
+      if (!row || typeof row !== "object") continue;
+      if (row.deleted === true || row.published === false) {
+        map.delete(id);
+        continue;
+      }
+      map.set(id, Object.assign({}, map.get(id) || {}, row, { id }));
+    }
+  }
+  return Array.from(map.values());
+}
+
+let remoteCatalogCache = { at: 0, data: null };
+async function loadLiveCatalogApps() {
+  const baseApps = loadCatalogApps();
+  const dbUrl = String(process.env.FIREBASE_DATABASE_URL || "").trim().replace(/^(['"])(.*)\1$/, "$2").replace(/\/+$/, "");
+  if (!dbUrl || typeof fetch !== "function") return baseApps;
+  const now = Date.now();
+  if (now - remoteCatalogCache.at < 30000 && remoteCatalogCache.data) {
+    return mergeCatalog(baseApps, remoteCatalogCache.data);
+  }
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 1200);
+  try {
+    const res = await fetch(`${dbUrl}/catalog/apps.json`, { signal: ctrl.signal });
+    if (res.ok) {
+      const json = await res.json();
+      remoteCatalogCache = { at: now, data: json };
+      return mergeCatalog(baseApps, json);
+    }
+  } catch (_err) {
+    // Fall back silently to static catalog when offline or unreachable.
+  } finally {
+    clearTimeout(timer);
+  }
+  return remoteCatalogCache.data ? mergeCatalog(baseApps, remoteCatalogCache.data) : baseApps;
+}
+
 function loadCatalogApps() {
   try {
     const stat = fs.statSync(APPS_JS);
@@ -79,21 +128,30 @@ function safeJsonLd(data) {
 
 function originOf(req) {
   if (process.env.SITE_URL) {
-    return String(process.env.SITE_URL).replace(/\/+$/, "");
+    let raw = String(process.env.SITE_URL).trim().replace(/^(['"])(.*)\1$/, "$2").replace(/\/+$/, "");
+    if (raw && !/^https?:\/\//i.test(raw)) raw = `https://${raw}`;
+    return raw;
   }
   const proto = String(req.headers["x-forwarded-proto"] || req.protocol || "https").split(",")[0].trim();
   const host = String(req.headers["x-forwarded-host"] || req.get("host") || `localhost:${PORT}`).split(",")[0].trim();
   return `${proto}://${host}`;
 }
 
-function absUrl(origin, relOrAbs) {
-  if (!relOrAbs) return `${origin}/data/pleyapp-logo.jpg`;
-  if (/^https?:\/\//i.test(relOrAbs)) return relOrAbs;
-  return `${origin}${relOrAbs.startsWith("/") ? "" : "/"}${relOrAbs}`;
+function safeHref(url) {
+  const s = String(url || "").trim();
+  if (!s) return "";
+  if (/^https?:\/\//i.test(s) || s.startsWith("/")) return s;
+  return "";
 }
 
-function findApp(slugOrId, wantGame) {
-  const apps = loadCatalogApps();
+function absUrl(origin, relOrAbs) {
+  const safe = safeHref(relOrAbs);
+  if (!safe) return `${origin}/data/pleyapp-logo.jpg`;
+  if (/^https?:\/\//i.test(safe)) return safe;
+  return `${origin}${safe}`;
+}
+
+function findApp(apps, slugOrId, wantGame) {
   for (const item of apps) {
     const isGame = String(item.type || "app").toLowerCase() === "game";
     if ((item.slug || item.id) === slugOrId && isGame === wantGame) {
@@ -103,13 +161,12 @@ function findApp(slugOrId, wantGame) {
   return null;
 }
 
-function buildSsrPayload(req) {
+function buildSsrPayload(req, apps) {
   const origin = originOf(req);
-  const apps = loadCatalogApps();
-  const reqPath = req.path === "/" ? "/" : (req.path.endsWith("/") ? req.path : `${req.path}/`);
+  const reqPath = req.path === "/" || req.path === "/index.html" ? "/" : (req.path.endsWith("/") ? req.path : `${req.path}/`);
   const canonicalUrl = `${origin}${reqPath}`;
-  const defaultTitle = "PleyApp – Official Android Apps, Tools & Entertainment Store";
-  const defaultDesc = "Discover and download verified Android apps, emergency tools, utilities, and live entertainment directly from Artheid Studio on PleyApp.";
+  const defaultTitle = "PleyApp \u2013 Android Apps & Tools Directory";
+  const defaultDesc = "Explore Android apps, emergency directories, utilities, and streaming tools by Artheid Studio in the PleyApp directory.";
   const defaultImg = `${origin}/data/pleyapp-logo.jpg`;
 
   const appMatch = req.path.match(/^\/(apps|games)\/([^/]+)\/?(reviews\/?)?$/i);
@@ -118,7 +175,7 @@ function buildSsrPayload(req) {
     try { slug = decodeURIComponent(slug); } catch (_e) {}
     const wantGame = appMatch[1].toLowerCase() === "games";
     const isReviews = !!appMatch[3];
-    const item = findApp(slug, wantGame);
+    const item = findApp(apps, slug, wantGame);
     if (!item) {
       return {
         status: 404,
@@ -202,7 +259,7 @@ function buildSsrPayload(req) {
       {
         "@context": "https://schema.org",
         "@type": "ItemList",
-        "name": "PleyApp Official Catalog",
+        "name": "PleyApp Android Apps Directory",
         "itemListElement": apps.map((a, idx) => ({
           "@type": "ListItem",
           "position": idx + 1,
@@ -214,17 +271,17 @@ function buildSsrPayload(req) {
 
     const listHtml = apps.map((a) => {
       const href = `/${String(a.type || "app").toLowerCase() === "game" ? "games" : "apps"}/${encodeURIComponent(a.slug || a.id)}/`;
-      return `<div class="app-row" data-action="open-app" data-id="${escHtml(a.id)}">
+      return `<article class="app-row" data-action="open-app" data-id="${escHtml(a.id)}">
         <div class="app-row__text">
           <b><a href="${escHtml(href)}" style="color:inherit;text-decoration:none">${escHtml(a.name)}</a></b>
           <small>${escHtml(a.developer || "Artheid Studio")} · ${escHtml(a.category || "App")}${a.size ? ` · ${escHtml(a.size)}` : ""}</small>
-          <p style="margin:4px 0 0;font-size:13px;color:var(--muted)">${escHtml(a.shortDescription || "")}</p>
+          <p style="margin:4px 0 0;font-size:13px;color:var(--muted)">${escHtml(a.shortDescription || a.description || "")}</p>
         </div>
-      </div>`;
+      </article>`;
     }).join("");
 
     const mainHtml = `<section style="padding-top:16px">
-      <div class="section"><h1 style="font-size:22px;font-weight:700">PleyApp – Official Android Apps &amp; Utilities Store</h1></div>
+      <div class="section"><h1 style="font-size:22px;font-weight:700">PleyApp – Android Apps &amp; Tools Directory</h1></div>
       <p style="color:var(--muted);font-size:14px;margin-bottom:16px">${escHtml(defaultDesc)}</p>
       <div class="app-list">${listHtml}</div>
     </section>`;
@@ -248,7 +305,7 @@ function buildSsrPayload(req) {
       "@type": "AboutPage",
       "name": "About PleyApp",
       "url": canonicalUrl,
-      "description": "About PleyApp by Artheid Studio — verified Android app discovery, details, reviews, and direct APK releases."
+      "description": "About PleyApp by Artheid Studio — Android app discovery, details, reviews, and direct APK releases."
     };
     return {
       status: 200,
@@ -259,7 +316,7 @@ function buildSsrPayload(req) {
       ogType: "website",
       image: defaultImg,
       jsonLd: safeJsonLd(schema),
-      mainHtml: `<article class="ac-legal" style="padding:24px 0"><h1>About PleyApp</h1><p>PleyApp is an app and games discovery platform developed by Artheid Studio. Discover verified Android apps, inspect metadata and screenshots, compare ratings, read user reviews, and save favorites.</p><p>Contact: <a href="mailto:artheidbd@gmail.com">artheidbd@gmail.com</a></p></article>`
+      mainHtml: `<article class="ac-legal" style="padding:24px 0"><h1>About PleyApp</h1><p>PleyApp is an app and games directory developed by Artheid Studio. Discover Android apps, inspect metadata and screenshots, compare ratings, read user reviews, and save favorites.</p><h2>Developer &amp; Support</h2><p><a href="https://support.artheid.workers.dev/" target="_blank" rel="noopener noreferrer">Support Portal</a> · <a href="mailto:artheidstudio@gmail.com">artheidstudio@gmail.com</a></p><h2>Social Media</h2><p><a href="https://www.youtube.com/@ArtheidStudio" target="_blank" rel="noopener noreferrer">YouTube</a> · <a href="https://t.me/artheidstudio" target="_blank" rel="noopener noreferrer">Telegram</a> · <a href="https://tiktok.com/@artheidstudio" target="_blank" rel="noopener noreferrer">TikTok</a></p></article>`
     };
   }
 
@@ -279,7 +336,7 @@ function buildSsrPayload(req) {
       ogType: "website",
       image: defaultImg,
       jsonLd: safeJsonLd(schema),
-      mainHtml: `<article class="ac-legal" style="padding:24px 0"><h1>Privacy Policy</h1><p>Last updated: 26 November 2026. PleyApp is an app and games discovery platform operated by Artheid Studio.</p><h2>Information You Provide</h2><p>When signing in, Firebase Authentication processes your email address, display name, and profile photo. Saved apps and reviews are linked to your account.</p><h2>Usage &amp; Advertising</h2><p>PleyApp counts public app views and download selections. Third-party ad partners such as Google AdSense may use cookies to display relevant advertisements.</p><h2>Contact</h2><p>Privacy inquiries: <a href="mailto:artheid.feedback@gmail.com">artheid.feedback@gmail.com</a></p></article>`
+      mainHtml: `<article class="ac-legal" style="padding:24px 0"><h1>Privacy Policy</h1><p>Last updated: 26 November 2026. PleyApp is an app and games discovery platform operated by Artheid Studio.</p><h2>Information You Provide</h2><p>When signing in, Firebase Authentication processes your email address, display name, and profile photo. Saved apps and reviews are linked to your account.</p><h2>Usage &amp; Advertising</h2><p>PleyApp counts public app views and download selections. Third-party ad partners such as Google AdSense may use cookies to display relevant advertisements.</p><h2>Contact</h2><p>Privacy inquiries: <a href="mailto:artheidstudio@gmail.com">artheidstudio@gmail.com</a></p></article>`
     };
   }
 
@@ -303,14 +360,15 @@ function buildSsrPayload(req) {
     };
   }
 
-  if (/^\/account(?:\/(?:login|signup|reset|settings|reviews))?\/?$/i.test(req.path) || /^\/dash\/admin\/?$/i.test(req.path)) {
-    const isAdminRoute = /^\/dash\/admin\/?$/i.test(req.path);
+  if (/^\/account(?:\/(?:login|signup|reset|settings|reviews))?\/?$/i.test(req.path) || ADMIN_PAGE_RE.test(req.path)) {
+    const isAdminRoute = ADMIN_PAGE_RE.test(req.path);
     return {
       status: 200,
       noStore: true,
+      isAdmin: isAdminRoute,
       title: isAdminRoute ? "Studio Admin - PleyApp" : "Account - PleyApp",
       description: defaultDesc,
-      robots: "noindex, nofollow",
+      robots: isAdminRoute ? "noindex, nofollow, noarchive, nosnippet" : "noindex, nofollow",
       canonical: canonicalUrl,
       ogType: "website",
       image: defaultImg,
@@ -332,8 +390,10 @@ function buildSsrPayload(req) {
   };
 }
 
-function renderHtml(req) {
-  const payload = buildSsrPayload(req);
+async function renderHtml(req) {
+  const isProtected = ADMIN_PAGE_RE.test(req.path) || /^\/account(?:\/|$)/i.test(req.path);
+  const apps = isProtected ? [] : await loadLiveCatalogApps();
+  const payload = buildSsrPayload(req, apps);
   let html = loadIndexTemplate();
   html = html
     .replace(/<title>[\s\S]*?<\/title>/i, `<title>${escHtml(payload.title)}</title>`)
@@ -349,45 +409,81 @@ function renderHtml(req) {
     .replace(/<link rel="canonical" href="[^"]*">/i, `<link rel="canonical" href="${escHtml(payload.canonical)}">`)
     .replace("<!--SSR_JSONLD-->", payload.jsonLd)
     .replace("<!--SSR_MAIN-->", payload.mainHtml);
-  return { status: payload.status, noStore: !!payload.noStore, html };
+  return { status: payload.status, noStore: !!payload.noStore, isAdmin: !!payload.isAdmin, html };
 }
 
 app.disable("x-powered-by");
 
-app.use((_req, res, next) => {
+app.use((req, res, next) => {
   res.setHeader("X-Content-Type-Options", "nosniff");
   res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
+  if (ADMIN_PATH_RE.test(req.path)) {
+    res.setHeader("X-Robots-Tag", "noindex, nofollow, noarchive, nosnippet");
+    res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, private");
+    const ua = req.get("user-agent") || "";
+    if (BOT_AI_UA_RE.test(ua)) {
+      return res.status(403).type("text/plain").send("Access denied");
+    }
+  }
   next();
 });
 
 app.get("/robots.txt", (req, res) => {
   const origin = originOf(req);
+  const aiAgents = [
+    "GPTBot",
+    "ChatGPT-User",
+    "OAI-SearchBot",
+    "Google-Extended",
+    "ClaudeBot",
+    "anthropic-ai",
+    "PerplexityBot",
+    "CCBot",
+    "Bytespider",
+    "Applebot-Extended",
+    "Meta-ExternalAgent",
+    "cohere-ai"
+  ];
+  const aiBlocks = aiAgents.map((ua) => (
+    `User-agent: ${ua}\nDisallow: /dash/\nDisallow: /admin/\nDisallow: /js/admin.js\nDisallow: /account/`
+  )).join("\n\n");
+
   res.setHeader("Content-Type", "text/plain; charset=utf-8");
   res.send(
 `User-agent: *
 Allow: /
 Disallow: /account/
 Disallow: /dash/
+Disallow: /admin/
+Disallow: /js/admin.js
 
 User-agent: Googlebot
 Allow: /
 Disallow: /account/
 Disallow: /dash/
+Disallow: /admin/
+Disallow: /js/admin.js
+
+${aiBlocks}
 
 User-agent: Mediapartners-Google
 Allow: /
+Disallow: /dash/
+Disallow: /admin/
 
 User-agent: AdsBot-Google
 Allow: /
+Disallow: /dash/
+Disallow: /admin/
 
 Sitemap: ${origin}/sitemap.xml
 `
   );
 });
 
-app.get("/sitemap.xml", (req, res) => {
+app.get("/sitemap.xml", async (req, res) => {
   const origin = originOf(req);
-  const apps = loadCatalogApps();
+  const apps = await loadLiveCatalogApps();
   const staticUrls = [
     { loc: `${origin}/`, changefreq: "daily", priority: "1.0" },
     { loc: `${origin}/about/`, changefreq: "monthly", priority: "0.6" },
@@ -432,6 +528,16 @@ app.get("/js/firebase-config.js", (_req, res) => {
   );
 });
 
+app.get("/index.html", async (req, res, next) => {
+  try {
+    const { status, html } = await renderHtml(req);
+    res.status(status).setHeader("Content-Type", "text/html; charset=utf-8");
+    res.send(html);
+  } catch (err) {
+    next(err);
+  }
+});
+
 app.use(
   express.static(PUBLIC_DIR, {
     extensions: ["html"],
@@ -439,14 +545,24 @@ app.use(
   })
 );
 
-app.get("*", (req, res, next) => {
+app.get("*", async (req, res, next) => {
   if ((req.method !== "GET" && req.method !== "HEAD") || path.extname(req.path)) {
     return next();
   }
-  const { status, noStore, html } = renderHtml(req);
-  if (noStore) res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate");
-  res.status(status).setHeader("Content-Type", "text/html; charset=utf-8");
-  res.send(html);
+  try {
+    const { status, noStore, isAdmin, html } = await renderHtml(req);
+    if (isAdmin) {
+      res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, private");
+      res.setHeader("X-Robots-Tag", "noindex, nofollow, noarchive, nosnippet");
+    } else if (noStore) {
+      res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate");
+      res.setHeader("X-Robots-Tag", "noindex, nofollow");
+    }
+    res.status(status).setHeader("Content-Type", "text/html; charset=utf-8");
+    res.send(html);
+  } catch (err) {
+    next(err);
+  }
 });
 
 app.listen(PORT, "0.0.0.0", () => {

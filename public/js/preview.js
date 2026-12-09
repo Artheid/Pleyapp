@@ -57,7 +57,7 @@
 
   // ---------- Sections ----------
   function topBar(app) {
-    var canShare = !!(app.downloadUrl || app.playUrl);
+    var canShare = !!(app && (app.slug || app.id));
     return '<div class="pv-top">' +
         '<button class="icon-btn" data-action="close-preview" aria-label="' + t("back") + '">' + P.art.uiIcon("back") + '</button>' +
         '<span class="pv-top__title">' + esc(app.name) + '</span>' +
@@ -142,7 +142,6 @@
       '<div class="pv-sec__head"><h2>' + esc(t("reviewsTitle")) + '</h2>' +
         '<button class="icon-btn" data-action="rv-open" data-id="' + esc(app.id) + '" aria-label="' + esc(t("seeAllReviews")) + '">' + ARROW + '</button></div>' +
       '<div id="rv-summary"></div>' +
-      '<div class="rv-list" id="rv-list"><p class="rv-empty">' + esc(t("reviewsLoading")) + '</p></div>' +
       '<button class="btn-block is-alt-outline" data-action="rv-open" data-id="' + esc(app.id) + '">' + esc(t("seeAllReviews")) + '</button>' +
     '</section>';
   }
@@ -175,14 +174,14 @@
   function securitySection(app) {
     var perms = Array.isArray(app.permissions) ? app.permissions.filter(Boolean) : [];
     var sha = app.sha256 ? String(app.sha256).trim() : "";
-    var verifyLabel = app.verified !== false ? "Verified official build by " + (app.developer || "Artheid Studio") : "Community package";
+    var verifyLabel = app.verified !== false ? "Verified developer build by " + (app.developer || "Artheid Studio") : "Community package";
     return section("Security & Permissions",
       '<div class="pv-sec-card">' +
         '<div class="pv-sec-badge">' + P.art.uiIcon("shield", { small: true }) + '<span>' + esc(verifyLabel) + '</span></div>' +
         (sha
           ? '<div class="pv-hash-row"><div><small>SHA-256 Checksum</small><code>' + esc(sha) + '</code></div>' +
               '<button type="button" class="btn-sm is-alt" data-action="copy-hash" data-value="' + esc(sha) + '">Copy</button></div>'
-          : '<p class="pv-meta">Official GitHub Release package over HTTPS.</p>') +
+          : '<p class="pv-meta">Direct GitHub Release package over HTTPS.</p>') +
         (perms.length
           ? '<div class="pv-perms"><small>App permissions:</small><div class="pv-tags">' +
               perms.map(function (p) { return '<span class="pv-tag">' + esc(p) + '</span>'; }).join("") +
@@ -338,8 +337,8 @@
   }
   function setOG(app) {
     var site = P.config.site;
-    var title = app ? app.name + " - " + site.name : site.name + " – Official Android Apps, Tools & Entertainment Store";
-    var desc = app ? (app.shortDescription || app.description || "Discover " + app.name + " on PleyApp.") : "Discover and download verified Android apps, emergency tools, utilities, and live entertainment directly from Artheid Studio on PleyApp.";
+    var title = app ? app.name + " - " + site.name : site.name + " – Android Apps & Tools Directory";
+    var desc = app ? (app.shortDescription || app.description || "Discover " + app.name + " on PleyApp.") : "Explore Android apps, emergency directories, utilities, and streaming tools by Artheid Studio in the PleyApp directory.";
     var image = app && app.iconUrl ? ui.assetUrl(app.iconUrl) : ui.assetUrl(site.logo);
     var url = app ? P.urlFor(app) : location.origin + "/";
 

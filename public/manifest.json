@@ -2,7 +2,7 @@
   "id": "/",
   "name": "PleyApp",
   "short_name": "PleyApp",
-  "description": "Discover and download verified Android apps, tools, and live entertainment from Artheid Studio.",
+  "description": "Explore Android apps, utilities, and entertainment tools from Artheid Studio in the PleyApp directory.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

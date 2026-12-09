@@ -5,26 +5,47 @@
   "use strict";
   var P = Pley, ui = P.ui, t = ui.t;
   P.apps = window.PLEY_APPS || [];
-  P.setRemoteCatalog = function(remote){
-    var base=(window.PLEY_APPS||[]).slice(), map={};
-    base.forEach(function(a){map[a.id]=a;});
-    Object.keys(remote||{}).forEach(function(id){var row=remote[id]||{};if(row.deleted===true || row.published===false){delete map[id];return;}map[id]=Object.assign({},map[id]||{},row,{id:id});});
-    P.apps=Object.keys(map).map(function(id){return map[id];});
+  P.allCatalogApps = (window.PLEY_APPS || []).slice();
+  P.setRemoteCatalog = function (remote) {
+    var base = (window.PLEY_APPS || []).slice(), map = {};
+    base.forEach(function (a) { map[a.id] = a; });
+    Object.keys(remote || {}).forEach(function (id) {
+      var row = remote[id] || {};
+      if (row.deleted === true) { delete map[id]; return; }
+      map[id] = Object.assign({}, map[id] || {}, row, { id: id });
+    });
+    var all = Object.keys(map).map(function (id) { return map[id]; });
+    P.allCatalogApps = all;
+    P.apps = all.filter(function (a) { return a.published !== false; });
     buildTabbar();
     P.refresh();
+    if (P.admin && P.admin.refreshIfOpen) P.admin.refreshIfOpen();
   };
-  P.applyRemoteSiteSettings = function(cfg){
-    var site=P.config.site;
-    ["name","version","developer","logo","accent","accentEnd"].forEach(function(k){if(cfg[k]!=null)site[k]=cfg[k];});
-    if(cfg.name){document.title=cfg.name;var n=document.getElementById("brand-name");if(n)n.textContent=cfg.name;var splashName=document.getElementById("splash-name");if(splashName)splashName.textContent=cfg.name;}
-    if(cfg.logo!==undefined){var logo=document.getElementById("brand-logo");var splashLogo=document.getElementById("splash-logo");if(logo)logo.innerHTML=P.art.logo(32);if(splashLogo)splashLogo.innerHTML=P.art.logo(52);}
-    if(typeof cfg.accent === "string" && /^#[0-9a-f]{3,8}$/i.test(cfg.accent))document.documentElement.style.setProperty("--brand",cfg.accent);
-    if(typeof cfg.accentEnd === "string" && /^#[0-9a-f]{3,8}$/i.test(cfg.accentEnd))document.documentElement.style.setProperty("--brand-2",cfg.accentEnd);
+  P.applyRemoteSiteSettings = function (cfg) {
+    var site = P.config.site;
+    ["name", "version", "developer", "logo", "accent", "accentEnd", "email", "supportUrl", "youtubeUrl", "telegramUrl", "tiktokUrl"].forEach(function (k) {
+      if (cfg[k] != null && cfg[k] !== "") site[k] = cfg[k];
+    });
+    if (cfg.name) {
+      document.title = cfg.name;
+      var n = document.getElementById("brand-name");
+      if (n) n.textContent = cfg.name;
+      var splashName = document.getElementById("splash-name");
+      if (splashName) splashName.textContent = cfg.name;
+    }
+    if (cfg.logo !== undefined) {
+      var logo = document.getElementById("brand-logo");
+      var splashLogo = document.getElementById("splash-logo");
+      if (logo) logo.innerHTML = P.art.logo(32);
+      if (splashLogo) splashLogo.innerHTML = P.art.logo(52);
+    }
+    if (typeof cfg.accent === "string" && /^#[0-9a-f]{3,8}$/i.test(cfg.accent)) document.documentElement.style.setProperty("--brand", cfg.accent);
+    if (typeof cfg.accentEnd === "string" && /^#[0-9a-f]{3,8}$/i.test(cfg.accentEnd)) document.documentElement.style.setProperty("--brand-2", cfg.accentEnd);
   };
   P.state = {
-    tab: "apps", category: "All", sort: "latest", chart: "free", collection: "",
-    searchQuery: "", searchCategory: "All", searchSort: "relevance",
-    openId: null, loaded: false
+    tab: "apps", homeView: "all", category: "All", sort: "latest", chart: "free", collection: "",
+    searchQuery: "", searchCategory: "All", searchSort: "relevance", searchSubmitted: false,
+    openId: null, loaded: !!(window.PLEY_APPS && window.PLEY_APPS.length)
   };
 
   P.find = function (id) {
@@ -89,12 +110,148 @@
     if (canonical && canonical.getAttribute("href") === "/") canonical.href = location.origin + "/";
   }
 
-  function paintStatus(s) {
-    var el = document.getElementById("status");
-    if (!el) return;
-    var label = s === "live" ? t("statusLive") : s === "offline" ? t("statusOffline") : t("statusConnecting");
-    el.className = "status is-" + s;
-    el.querySelector("em").textContent = label;
+  var rtdbState = "connecting";
+  var statusHideTimer = null;
+  var holdTimer = null;
+  var openedByHoldAt = 0;
+
+  function isSlowConnection() {
+    var conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+    if (!conn) return false;
+    if (conn.saveData) return true;
+    var eff = String(conn.effectiveType || "").toLowerCase();
+    if (eff === "slow-2g" || eff === "2g" || eff === "3g") return true;
+    if (typeof conn.rtt === "number" && conn.rtt >= 600) return true;
+    if (typeof conn.downlink === "number" && conn.downlink > 0 && conn.downlink < 0.8) return true;
+    return false;
+  }
+
+  function getNetInfo() {
+    if (typeof navigator !== "undefined" && navigator.onLine === false) {
+      return {
+        key: "offline",
+        cls: "is-offline",
+        label: "Offline",
+        detail: "No internet connection. Showing cached catalog."
+      };
+    }
+    if (isSlowConnection() || rtdbState === "slow" || rtdbState === "offline") {
+      return {
+        key: "slow",
+        cls: "is-slow",
+        label: "Weak connection",
+        detail: isSlowConnection()
+          ? "Slow network speed detected. Loading may take longer."
+          : "Connected to internet, syncing with live server..."
+      };
+    }
+    return {
+      key: "online",
+      cls: "is-online",
+      label: "Online",
+      detail: "Connected with stable speed and live catalog sync."
+    };
+  }
+
+  function renderStatusPopover(info) {
+    var pop = document.getElementById("status-pop");
+    if (!pop) return;
+    var rows = [
+      ["online", "Green", "Online — Fast & synced"],
+      ["slow", "Yellow", "Weak net — Slow or reconnecting"],
+      ["offline", "Gray", "Offline — No internet"]
+    ].map(function (item) {
+      var active = info.key === item[0] ? " is-active" : "";
+      return '<div class="status-pop__row' + active + '">' +
+        '<span class="status-legend-dot is-' + item[0] + '" aria-hidden="true"></span>' +
+        '<span><b>' + ui.esc(item[1]) + ':</b> ' + ui.esc(item[2].split(" — ")[1]) + '</span>' +
+      '</div>';
+    }).join("");
+    pop.innerHTML =
+      '<div class="status-pop__now">' +
+        '<strong>' + ui.esc(info.label) + '</strong>' +
+        '<span>' + ui.esc(info.detail) + '</span>' +
+      '</div>' +
+      '<div class="status-pop__legend">' + rows + '</div>';
+  }
+
+  function showStatusPopover() {
+    clearTimeout(statusHideTimer);
+    var btn = document.getElementById("status");
+    var pop = document.getElementById("status-pop");
+    if (!btn || !pop) return;
+    renderStatusPopover(getNetInfo());
+    pop.hidden = false;
+    pop.setAttribute("aria-hidden", "false");
+    btn.classList.add("is-open");
+    btn.setAttribute("aria-expanded", "true");
+  }
+
+  function hideStatusPopover(delayMs) {
+    clearTimeout(statusHideTimer);
+    statusHideTimer = setTimeout(function () {
+      var btn = document.getElementById("status");
+      var pop = document.getElementById("status-pop");
+      if (!btn || !pop) return;
+      pop.hidden = true;
+      pop.setAttribute("aria-hidden", "true");
+      btn.classList.remove("is-open");
+      btn.setAttribute("aria-expanded", "false");
+    }, delayMs || 0);
+  }
+
+  function paintStatus() {
+    var btn = document.getElementById("status");
+    if (!btn) return;
+    var info = getNetInfo();
+    btn.classList.remove("is-online", "is-slow", "is-offline");
+    btn.classList.add(info.cls);
+    btn.setAttribute("aria-label", "Connection status: " + info.label);
+    var pop = document.getElementById("status-pop");
+    if (pop && !pop.hidden) renderStatusPopover(info);
+  }
+
+  function bindStatusInteractions() {
+    var wrap = document.getElementById("status-wrap");
+    var btn = document.getElementById("status");
+    if (!wrap || !btn) return;
+
+    wrap.addEventListener("mouseenter", showStatusPopover);
+    wrap.addEventListener("mouseleave", function () { hideStatusPopover(140); });
+    wrap.addEventListener("focusin", showStatusPopover);
+    wrap.addEventListener("focusout", function (e) {
+      if (!wrap.contains(e.relatedTarget)) hideStatusPopover(80);
+    });
+
+    btn.addEventListener("pointerdown", function (e) {
+      if (e.pointerType === "mouse") return;
+      clearTimeout(holdTimer);
+      holdTimer = setTimeout(function () {
+        openedByHoldAt = Date.now();
+        showStatusPopover();
+      }, 200);
+    });
+    btn.addEventListener("pointerup", function () { clearTimeout(holdTimer); });
+    btn.addEventListener("pointercancel", function () { clearTimeout(holdTimer); });
+
+    btn.addEventListener("click", function (e) {
+      e.stopPropagation();
+      if (Date.now() - openedByHoldAt < 450) return;
+      var pop = document.getElementById("status-pop");
+      if (pop && pop.hidden) showStatusPopover();
+      else hideStatusPopover(0);
+    });
+
+    document.addEventListener("click", function (e) {
+      var pop = document.getElementById("status-pop");
+      if (pop && !pop.hidden && !wrap.contains(e.target)) hideStatusPopover(0);
+    });
+  }
+
+  window.addEventListener("online", paintStatus);
+  window.addEventListener("offline", paintStatus);
+  if (navigator.connection && typeof navigator.connection.addEventListener === "function") {
+    navigator.connection.addEventListener("change", paintStatus);
   }
 
   function buildTabbar() {
@@ -121,8 +278,10 @@
 
   function renderActiveTab() {
     if (P.state.tab === "search") {
+      if (P.home && P.home.stopCarousel) P.home.stopCarousel();
       P.search.open();
     } else if (P.state.tab === "profile") {
+      if (P.home && P.home.stopCarousel) P.home.stopCarousel();
       if (P.account && P.account.renderTab) P.account.renderTab();
     } else {
       P.home.render();
@@ -138,6 +297,7 @@
     }
     P.state.tab = name;
     if (name === "apps" || name === "games") {
+      P.state.homeView = "all";
       P.state.category = "All";
       P.state.collection = "";
     }
@@ -188,6 +348,10 @@
       if (P.state.openId) P.preview.close({ fromUrl: true });
       if (/^\/(apps|games)\//i.test(location.pathname) && P.state.loaded) {
         history.replaceState({ pleyHome: true }, "", "/");
+      }
+      var mainEl = document.getElementById("main");
+      if (mainEl && !mainEl.querySelector(".home-views, .search-tab, .profile-tab")) {
+        renderActiveTab();
       }
     }
   }
@@ -242,10 +406,24 @@
       case "close-search": setTab("apps"); break;
       case "clear-search": P.search.clearQuery(); break;
       case "reset-search-filters": P.search.resetAll(); break;
-      case "search-category": P.state.searchCategory = value; P.search.render(); break;
+      case "search-back": P.search.backToHome(); break;
+      case "search-pick": P.search.submit(value); break;
+      case "search-fill": P.search.fillSuggestion(value); break;
+      case "search-category":
+        P.state.searchCategory = value;
+        P.state.searchSubmitted = (value !== "All") || !!P.state.searchQuery;
+        P.search.render();
+        break;
       case "search-recent": P.search.useRecent(value); break;
       case "search-recent-remove": P.search.removeRecent(value); break;
       case "search-recent-clear": P.search.clearRecents(); break;
+      case "home-view":
+        P.state.homeView = value === "charts" ? "charts" : "all";
+        P.state.category = "All";
+        P.state.collection = "";
+        P.home.render();
+        window.scrollTo(0, 0);
+        break;
       case "home-category": P.state.category = value; P.home.render(); break;
       case "home-chart": P.state.chart = value; P.home.render(); break;
       case "home-collection": P.state.collection = (P.state.collection === value ? "" : value); P.home.render(); break;
@@ -261,6 +439,8 @@
         break;
       case "pwa-install": if (P.pwa) P.pwa.triggerInstall(); break;
       case "pwa-dismiss": if (P.pwa) P.pwa.dismiss(); break;
+      case "pwa-apply-update": if (P.pwa) P.pwa.applyUpdate(); break;
+      case "pwa-dismiss-update": if (P.pwa) P.pwa.dismissUpdate(); break;
       case "open-app": P.actions.openApp(id); break;
       case "close-preview": P.actions.closeApp(); break;
       case "toggle-favorite": P.actions.toggleFavorite(id); break;
@@ -271,8 +451,17 @@
       case "notify-enable": P.actions.enablePush(); break;
       case "notify-dismiss": P.actions.dismissPush(); break;
       case "share": P.share.open(P.find(id)); break;
+      case "share-qr": P.share.open(P.find(id)); break;
+      case "share-native": if (P.share.native) P.share.native(); break;
       case "share-copy": P.share.copy(value); break;
       case "close-share": P.share.close(); break;
+    }
+  });
+
+  document.addEventListener("submit", function (e) {
+    if (e.target && e.target.id === "search-form") {
+      e.preventDefault();
+      P.search.submit();
     }
   });
 
@@ -288,8 +477,8 @@
   });
   document.addEventListener("keydown", function (e) {
     if (e.target && e.target.id === "search-input" && e.key === "Enter") {
-      P.search.remember();
-      e.target.blur();
+      e.preventDefault();
+      P.search.submit();
       return;
     }
     if (P.preview.isViewerOpen()) {
@@ -297,6 +486,8 @@
       else if (e.key === "ArrowRight") P.preview.stepViewer(1);
     }
     if (e.key !== "Escape") return;
+    var statusPop = document.getElementById("status-pop");
+    if (statusPop && !statusPop.hidden) { hideStatusPopover(0); return; }
     if (ui.isSheetOpen()) ui.closeSheet();
     else if (P.preview.isViewerOpen()) P.preview.closeViewer();
     else if (document.getElementById("share-sheet").classList.contains("is-open")) P.share.close();
@@ -311,13 +502,25 @@
     syncRoute();
   });
 
+  // Block pinch-zoom, double-tap zoom, and Ctrl+wheel browser zoom
+  ["gesturestart", "gesturechange", "gestureend"].forEach(function (ev) {
+    document.addEventListener(ev, function (e) { e.preventDefault(); }, { passive: false });
+  });
+  document.addEventListener("touchmove", function (e) {
+    if (e.touches && e.touches.length > 1) e.preventDefault();
+  }, { passive: false });
+  document.addEventListener("wheel", function (e) {
+    if (e.ctrlKey) e.preventDefault();
+  }, { passive: false });
+  document.addEventListener("dblclick", function (e) { e.preventDefault(); }, { passive: false });
+
   // Pull to refresh on Apps/Games tab
   var touchStartY = null;
   function overlayOpen() {
     return P.state.openId || P.reviews.isOpen() || ui.isSheetOpen() || P.preview.isViewerOpen() || (P.account && P.account.isOpen()) || (P.admin && P.admin.isOpen());
   }
   document.addEventListener("touchstart", function (e) {
-    touchStartY = window.scrollY === 0 && !overlayOpen() ? e.touches[0].clientY : null;
+    touchStartY = window.scrollY === 0 && !overlayOpen() && e.touches.length === 1 ? e.touches[0].clientY : null;
   }, { passive: true });
   document.addEventListener("touchend", function (e) {
     if (touchStartY == null) return;
@@ -329,21 +532,40 @@
   // ---------- Init ----------
   applyBranding();
   buildTabbar();
-  if (!document.getElementById("main").children.length) {
-    P.home.render(); // skeleton only when no SSR HTML present
+  bindStatusInteractions();
+  paintStatus();
+  syncRoute();
+  if (!P.state.openId && !P.reviews.isOpen() && !(P.account && P.account.isOpen()) && !(P.admin && P.admin.isOpen())) {
+    if (!document.getElementById("main").children.length || P.state.loaded) {
+      P.home.render();
+    }
   }
-  P.live.onStatus(paintStatus);
   P.live.init();
+  P.live.onStatus(function (s) {
+    rtdbState = s;
+    paintStatus();
+  });
 
   P.live.onReady(function () { P.state.loaded = true; P.refresh(); });
   setTimeout(function () {
     if (!P.state.loaded) { P.state.loaded = true; P.refresh(); }
   }, 1500);
 
-  syncRoute();
-
   if ("serviceWorker" in navigator) {
-    navigator.serviceWorker.register("/firebase-messaging-sw.js").catch(function (e) {
+    navigator.serviceWorker.register("/firebase-messaging-sw.js").then(function (reg) {
+      if (reg.waiting && P.pwa && P.pwa.setWaitingWorker) {
+        P.pwa.setWaitingWorker(reg.waiting);
+      }
+      reg.addEventListener("updatefound", function () {
+        var nw = reg.installing;
+        if (!nw) return;
+        nw.addEventListener("statechange", function () {
+          if (nw.state === "installed" && navigator.serviceWorker.controller && P.pwa && P.pwa.setWaitingWorker) {
+            P.pwa.setWaitingWorker(nw);
+          }
+        });
+      });
+    }).catch(function (e) {
       console.warn("sw:", e.message);
     });
   }

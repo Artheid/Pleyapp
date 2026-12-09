@@ -15,6 +15,7 @@
     close:    '<path d="M6 6l12 12M18 6L6 18"/>',
     shield:   '<path d="M12 3l7 3v5c0 4.6-3 8.8-7 10-4-1.2-7-5.4-7-10V6l7-3z"/><path d="M9.5 12l1.8 1.8L15 10"/>',
     install:  '<rect x="6" y="2" width="12" height="20" rx="2"/><path d="M12 7v7M9 11l3 3 3-3M10 18h4"/>',
+    qr:       '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM18 14h3v3M14 18h3v3M19 19h2v2"/>',
     settings: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-1.7 1.7-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5v.2h-2.4v-.2a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1L8 17l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H6.7v-2.4h.2a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.9L8 8.6l1.7-1.7.1.1a1.7 1.7 0 0 0 1.9.3 1.7 1.7 0 0 0 1-1.5v-.2h2.4v.2a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1 1.7 1.7-.1.1a1.7 1.7 0 0 0-.3 1.9 1.7 1.7 0 0 0 1.5 1h.2V14h-.2a1.7 1.7 0 0 0-1.5 1Z"/>'
   };
 
@@ -57,8 +58,8 @@
         '<g fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">' +
         '<path d="' + app.glyph + '"/></g></svg>'
       : '<svg viewBox="0 0 64 64" width="' + size + '" height="' + size + '" aria-hidden="true">' +
-        '<text x="32" y="43" text-anchor="middle" font-family="Roboto,system-ui,sans-serif" ' +
-        'font-size="30" font-weight="500" fill="#fff">' + Pley.ui.esc(letter) + '</text></svg>';
+        '<text x="32" y="43" text-anchor="middle" font-family="Plus Jakarta Sans,system-ui,sans-serif" ' +
+        'font-size="30" font-weight="600" fill="#fff">' + Pley.ui.esc(letter) + '</text></svg>';
 
     if (iconSrc) {
       inner = fallback + '<img src="' + Pley.ui.esc(iconSrc) + '" alt="" loading="lazy" ' +

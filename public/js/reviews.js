@@ -92,8 +92,12 @@
     var str = String(name || key || "a"), h = 0;
     for (var i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) >>> 0;
     var ch = Array.from(String(name || "A").trim())[0] || "A";
-    var found = data.list.filter(function(r){return r.id===key;})[0];
-    return found && found.photoURL ? '<img class="rv-av" src="'+esc(found.photoURL)+'" alt="">' : '<span class="rv-av" style="background:' + AV[h % AV.length] + '">' + esc(ch.toUpperCase()) + '</span>';
+    var found = data.list.filter(function (r) { return r.id === key; })[0];
+    var photo = found && found.photoURL ? ui.safeUrl(found.photoURL, true) : "";
+    var fallback = '<span class="rv-av" style="background:' + AV[h % AV.length] + (photo ? ';display:none' : '') + '">' + esc(ch.toUpperCase()) + '</span>';
+    return photo
+      ? '<img class="rv-av" src="' + esc(photo) + '" alt="" referrerpolicy="no-referrer" onerror="this.style.display=\'none\';if(this.nextElementSibling)this.nextElementSibling.style.display=\'grid\'">' + fallback
+      : fallback;
   }
 
   function cardHtml(r) {
@@ -146,7 +150,15 @@
   }
 
   function rateRowHtml(appId) {
-    if (mineReview()) return "";
+    var mine = mineReview();
+    if (mine) {
+      if (!isOpen()) {
+        return '<button type="button" class="rv-rate rv-rate--done" data-action="rv-open" data-id="' + esc(appId) + '">' +
+          '<b>Your review: ' + mine.stars + ' ★</b>' +
+          '<small>Tap to view all reviews or edit yours</small></button>';
+      }
+      return "";
+    }
     var my = P.live.myRating(appId), stars = "";
     for (var i = 1; i <= 5; i++) {
       stars += '<button class="rv-rate__star" data-action="rv-write" data-value="' + i + '" aria-label="' + i + ' star">' +
@@ -162,12 +174,9 @@
   function emptyHtml(msg) { return '<p class="rv-empty">' + esc(msg) + '</p>'; }
 
   function paintInline() {
-    var sum = document.getElementById("rv-summary"), box = document.getElementById("rv-list");
-    if (!sum || !box || !P.state.openId || data.appId !== P.state.openId) return;
+    var sum = document.getElementById("rv-summary");
+    if (!sum || !P.state.openId || data.appId !== P.state.openId) return;
     sum.innerHTML = summaryHtml(data.appId) + rateRowHtml(data.appId);
-    var rows = sorted("helpful").slice(0, 3);
-    box.innerHTML = !data.loaded ? emptyHtml(t("reviewsLoading"))
-      : rows.length ? rows.map(cardHtml).join("") : emptyHtml(t("noReviews"));
   }
 
   function paintPage() {
@@ -418,7 +427,12 @@
     switch (action) {
       case "rv-open": open(id); break;
       case "rv-close": close(); break;
-      case "rv-write": openWrite(Number(value) || 0); break;
+      case "rv-write": {
+        var pickedStars = Number(value) || 0;
+        if (!isOpen() && (id || data.appId)) open(id || data.appId);
+        openWrite(pickedStars);
+        break;
+      }
       case "rv-edit": openWrite(0); break;
       case "rv-pick": pickStars(Number(value)); break;
       case "rv-post": post(); break;

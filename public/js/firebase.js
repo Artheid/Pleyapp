@@ -87,7 +87,7 @@
         bindUserRatings(u);
         if (P.account) P.account.onAuthChanged(u);
         scheduleRefresh();
-        if (!u) {
+        if (!u && !/^\/dash\/admin\/?$/i.test(location.pathname)) {
           auth.signInAnonymously().catch(function (err) {
             console.warn("anonymous auth unavailable:", (err && err.message) || err);
           });
@@ -95,13 +95,31 @@
       });
     }
 
+    var slowTimer = setTimeout(function () {
+      if (status === "connecting" && navigator.onLine !== false) {
+        setStatus("slow");
+      }
+    }, 3500);
+
     db.ref(".info/connected").on("value", function (snap) {
-      setStatus(snap.val() === true ? "live" : "offline");
+      if (snap.val() === true) {
+        clearTimeout(slowTimer);
+        setStatus("live");
+      } else if (navigator.onLine === false) {
+        clearTimeout(slowTimer);
+        setStatus("offline");
+      } else if (status === "live") {
+        // Brief reconnect grace before marking slow
+        clearTimeout(slowTimer);
+        slowTimer = setTimeout(function () {
+          if (status !== "live" && navigator.onLine !== false) setStatus("slow");
+        }, 2500);
+      }
     });
     setTimeout(function () {
       if (status === "connecting") {
-        console.warn("RTDB connection timed out:", firebaseConfig.databaseURL);
-        setStatus("offline");
+        console.warn("RTDB connection slow/timed out:", firebaseConfig.databaseURL);
+        setStatus(navigator.onLine === false ? "offline" : "slow");
       }
     }, 8000);
 
@@ -158,7 +176,10 @@
     var distCount = dist.reduce(function (a, b) { return a + b; }, 0);
     var distSum = dist.reduce(function (a, n, i) { return a + n * (i + 1); }, 0);
     if (distCount) { count = distCount; sum = distSum; }
-    var average = count ? Math.max(0, Math.min(5, sum / count)) : null;
+    // Bayesian weighted score (Play Store style): 1 single 5-star rating starts around ~3.5 and climbs realistically with volume.
+    var BAYES_WEIGHT = 10;
+    var BAYES_PRIOR = 3.4;
+    var average = count ? Math.max(0, Math.min(5, (BAYES_WEIGHT * BAYES_PRIOR + sum) / (BAYES_WEIGHT + count))) : null;
     var downloads = Math.max(0, Number(s.downloads) || 0);
     var views = Math.max(downloads, Number(s.views) || 0);
     return {
@@ -666,6 +687,27 @@
     if (!db || !isSafeKey(appId)) return Promise.resolve({});
     return db.ref("reports/" + appId).once("value").then(function (snap) { return snap.val() || {}; }).catch(function () { return {}; });
   }
+  function adminClearReports(appId, rid) {
+    var err = requireAdminWrite();
+    if (err) return err;
+    if (!isSafeKey(appId) || !isSafeKey(rid)) return Promise.reject(new Error("Invalid key"));
+    return db.ref("reports/" + appId + "/" + rid).remove();
+  }
+  function dailySummary(daysCount) {
+    var n = Math.max(1, Math.min(14, Number(daysCount) || 7));
+    var out = [];
+    for (var i = n - 1; i >= 0; i--) {
+      var key = dayKey(i);
+      var row = daily[key] || {};
+      var views = 0, downloads = 0;
+      Object.keys(row).forEach(function (appId) {
+        views += Math.max(0, Number(row[appId] && row[appId].views) || 0);
+        downloads += Math.max(0, Number(row[appId] && row[appId].downloads) || 0);
+      });
+      out.push({ day: key, label: key.slice(5), views: views, downloads: downloads });
+    }
+    return out;
+  }
 
   P.live = {
     init: init,
@@ -677,11 +719,13 @@
     adminSaveApp: adminSaveApp, adminDeleteApp: adminDeleteApp, adminSaveSite: adminSaveSite,
     adminSaveNotice: adminSaveNotice, adminSaveSponsor: adminSaveSponsor,
     adminReplyReview: adminReplyReview, adminDeleteReview: adminDeleteReview, adminListReports: adminListReports,
+    adminClearReports: adminClearReports,
     signInEmail: signInEmail, createEmail: createEmail, signInGoogle: signInGoogle,
     resetPassword: resetPassword, signOut: signOut, reauthenticateForDelete: reauthenticateForDelete, deleteAccount: deleteAccount,
     watchSaved: watchSaved, getMyReviews: getMyReviews, getMyAppReview: getMyAppReview, setCloudSaved: setCloudSaved, importLocalSaved: importLocalSaved,
     stat: stat,
     trending: trending,
+    dailySummary: dailySummary,
     trackView: trackView,
     trackDownload: trackDownload,
     myRating: myRating,

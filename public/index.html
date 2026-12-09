@@ -2,9 +2,9 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>PleyApp – Official Android Apps, Tools &amp; Entertainment Store</title>
-  <meta name="description" content="Discover and download verified Android apps, emergency tools, utilities, and live entertainment directly from Artheid Studio on PleyApp.">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <title>PleyApp – Android Apps &amp; Tools Directory</title>
+  <meta name="description" content="Explore Android apps, emergency directories, utilities, and streaming tools by Artheid Studio in the PleyApp directory.">
   <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
   <meta name="theme-color" content="#ffffff">
   <meta name="mobile-web-app-capable" content="yes">
@@ -13,12 +13,12 @@
   <meta name="apple-mobile-web-app-title" content="PleyApp">
   <meta property="og:site_name" content="PleyApp">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="PleyApp – Official Android Apps, Tools &amp; Entertainment Store">
-  <meta property="og:description" content="Discover and download verified Android apps, emergency tools, utilities, and live entertainment directly from Artheid Studio on PleyApp.">
+  <meta property="og:title" content="PleyApp – Android Apps &amp; Tools Directory">
+  <meta property="og:description" content="Explore Android apps, emergency directories, utilities, and streaming tools by Artheid Studio in the PleyApp directory.">
   <meta property="og:image" content="/data/pleyapp-logo.jpg">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="PleyApp – Official Android Apps, Tools &amp; Entertainment Store">
-  <meta name="twitter:description" content="Discover and download verified Android apps, emergency tools, utilities, and live entertainment directly from Artheid Studio on PleyApp.">
+  <meta name="twitter:title" content="PleyApp – Android Apps &amp; Tools Directory">
+  <meta name="twitter:description" content="Explore Android apps, emergency directories, utilities, and streaming tools by Artheid Studio in the PleyApp directory.">
   <meta name="twitter:image" content="/data/pleyapp-logo.jpg">
   <link rel="canonical" href="https://pleyapp.artheid.workers.dev/">
   <link rel="manifest" href="/manifest.json">
@@ -28,7 +28,7 @@
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;500;600&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+Bengali:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 
   <link rel="stylesheet" href="/css/base.css">
   <link rel="stylesheet" href="/css/components.css">
@@ -56,12 +56,18 @@
         <span class="brand__logo" id="brand-logo"></span>
         <span id="brand-name">PleyApp</span>
       </a>
-      <span class="status is-connecting" id="status"><i></i><em>Connecting...</em></span>
+      <div class="status-wrap" id="status-wrap">
+        <button type="button" class="status-btn is-online" id="status" aria-label="Connection status" aria-expanded="false" aria-describedby="status-pop">
+          <span class="status-dot" aria-hidden="true"></span>
+        </button>
+        <div class="status-pop" id="status-pop" role="tooltip" hidden aria-hidden="true"></div>
+      </div>
     </div>
   </header>
 
-  <!-- Offline notice banner -->
-  <div class="offline-bar" id="offline-bar" role="status" hidden>Offline mode — showing cached catalog</div>
+  <!-- Offline notice banner (populated only when navigator.onLine === false) -->
+  <div class="offline-bar" id="offline-bar" role="status" hidden></div>
+  <div class="update-bar" id="pwa-update-bar" role="status" hidden></div>
 
   <!-- Main content (SSR crawlable content for search/AdSense bots; hydrated by JS) -->
   <main class="wrap" id="main"><!--SSR_MAIN--></main>
@@ -78,7 +84,7 @@
   <!-- Account and information routes -->
   <section class="page account-page" id="account-page" aria-label="Account and information"></section>
 
-  <!-- Protected Admin Studio (/admin/) -->
+  <!-- Protected Admin Studio (/dash/admin/) -->
   <section class="page admin-page" id="admin-page" aria-label="PleyApp Studio Admin"></section>
 
   <!-- Share sheet -->

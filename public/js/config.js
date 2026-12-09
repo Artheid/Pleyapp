@@ -20,7 +20,12 @@ window.Pley = {
       carouselMs: 4200,
       newAppsCount: 5,
       updatedDays: 14,
-      adminEmails: ["artheidstudio@gmail.com"]
+      adminEmails: ["artheidstudio@gmail.com"],
+      email: "artheidstudio@gmail.com",
+      supportUrl: "https://support.artheid.workers.dev/",
+      youtubeUrl: "https://www.youtube.com/@ArtheidStudio",
+      telegramUrl: "https://t.me/artheidstudio",
+      tiktokUrl: "https://tiktok.com/@artheidstudio"
     },
 
     // App icon er colour pair (naam diye auto pick hoy)
@@ -192,7 +197,7 @@ window.Pley = {
       recentSearches: "Recent searches",
       clear: "Clear",
       statusLive: "Live",
-      statusConnecting: "Connecting...",
+      statusConnecting: "",
       statusOffline: "Offline",
       errSave: "Could not save. Check your internet.",
       errPermission: "Blocked by Firebase rules. Check database rules.",

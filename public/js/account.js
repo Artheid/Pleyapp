@@ -16,8 +16,9 @@
 
   function avatar(u, size) {
     var cls = "ac-avatar" + (size ? " ac-avatar--" + size : "");
-    if (u && u.photoURL) {
-      return '<img class="' + cls + '" src="' + esc(ui.safeUrl ? ui.safeUrl(u.photoURL, true) : u.photoURL) + '" alt="">';
+    var src = u && u.photoURL ? (ui.safeUrl ? ui.safeUrl(u.photoURL, true) : u.photoURL) : "";
+    if (src) {
+      return '<img class="' + cls + '" src="' + esc(src) + '" alt="" referrerpolicy="no-referrer" onerror="this.style.display=\'none\'">';
     }
     var initial = (u && (u.displayName || u.email) || "G").trim().charAt(0).toUpperCase() || "G";
     return '<span class="' + cls + ' ac-avatar--blank">' + esc(initial) + '</span>';
@@ -25,8 +26,9 @@
 
   function navAvatarHtml() {
     if (!member() || !user) return P.art.tabIcon("profile");
-    if (user.photoURL) {
-      return '<img class="tab__av" src="' + esc(ui.safeUrl ? ui.safeUrl(user.photoURL, true) : user.photoURL) + '" alt="">';
+    var src = user.photoURL ? (ui.safeUrl ? ui.safeUrl(user.photoURL, true) : user.photoURL) : "";
+    if (src) {
+      return '<img class="tab__av" src="' + esc(src) + '" alt="" referrerpolicy="no-referrer" onerror="this.style.display=\'none\'">';
     }
     var initial = (user.displayName || user.email || "U").trim().charAt(0).toUpperCase() || "U";
     return '<span class="tab__av tab__av--blank">' + esc(initial) + '</span>';
@@ -78,7 +80,7 @@
     if (el) { el.classList.remove("is-open"); el.innerHTML = ""; }
     document.body.classList.remove("account-open");
     if (wasOpen) {
-      document.title = (P.config.site.name || "PleyApp") + " – Official Android Apps, Tools & Entertainment Store";
+      document.title = (P.config.site.name || "PleyApp") + " – Android Apps & Tools Directory";
       var canonical = document.querySelector('link[rel="canonical"]');
       if (canonical) canonical.href = location.origin + "/";
       if (savedScrollY) {
@@ -176,7 +178,9 @@
     renderTop();
     P.refresh();
     if (P.admin && P.admin.isRoute(location.pathname)) {
-      P.admin.renderRoute(location.pathname);
+      if (!(u && u.isAnonymous && document.getElementById("ad-login-form"))) {
+        P.admin.renderRoute(location.pathname);
+      }
     } else if (u && !u.isAnonymous) {
       var stored = readStoredPending();
       if (pendingAction || pendingIntent || stored.intent) completePendingAction();
@@ -268,11 +272,24 @@
         : '') +
     '</div>';
 
+    var siteCfg = (P.config && P.config.site) || {};
+    var supportUrl = ui.safeUrl(siteCfg.supportUrl || "https://support.artheid.workers.dev/", false);
+    var ytUrl = ui.safeUrl(siteCfg.youtubeUrl || "https://www.youtube.com/@ArtheidStudio", false);
+    var tgUrl = ui.safeUrl(siteCfg.telegramUrl || "https://t.me/artheidstudio", false);
+    var siteEmail = siteCfg.email || "artheidstudio@gmail.com";
+
+    var supportCard = '<div class="ac-page-card"><h3>Support &amp; Community</h3>' +
+      (supportUrl ? '<a class="ac-page-row" href="' + esc(supportUrl) + '" target="_blank" rel="noopener noreferrer"><span><b>Support Portal</b><small>Get help, report issues, or request support</small></span><strong>›</strong></a>' : '') +
+      (ytUrl ? '<a class="ac-page-row" href="' + esc(ytUrl) + '" target="_blank" rel="noopener noreferrer"><span><b>YouTube · Artheid Studio</b><small>App previews, release updates &amp; tutorials</small></span><strong>›</strong></a>' : '') +
+      (tgUrl ? '<a class="ac-page-row" href="' + esc(tgUrl) + '" target="_blank" rel="noopener noreferrer"><span><b>Telegram Community</b><small>Join updates &amp; community chat</small></span><strong>›</strong></a>' : '') +
+      '<a class="ac-page-row" href="mailto:' + esc(siteEmail) + '"><span><b>Contact Email</b><small>' + esc(siteEmail) + '</small></span><strong>›</strong></a>' +
+    '</div>';
+
     var infoCard = '<div class="ac-page-card"><h3>Information &amp; Legal</h3>' +
       '<a class="ac-page-row" href="/privacy/" data-action="account-privacy"><span><b>Privacy policy</b><small>How PleyApp handles information</small></span><strong>›</strong></a>' +
       '<a class="ac-page-row" href="/data-safety/" data-action="account-data-safety"><span><b>Data safety</b><small>Data categories and user controls</small></span><strong>›</strong></a>' +
-      '<a class="ac-page-row" href="/about/" data-action="account-about"><span><b>About PleyApp</b><small>Store version &amp; developer info</small></span><strong>›</strong></a>' +
-      '<p class="profile-copy">© ' + new Date().getFullYear() + ' ' + esc((P.config.site && P.config.site.developer) || "Artheid Studio") + ' · v' + esc((P.config.site && P.config.site.version) || "1.0.0") + '</p>' +
+      '<a class="ac-page-row" href="/about/" data-action="account-about"><span><b>About PleyApp</b><small>Directory version &amp; developer info</small></span><strong>›</strong></a>' +
+      '<p class="profile-copy">© ' + new Date().getFullYear() + ' ' + esc(siteCfg.developer || "Artheid Studio") + ' · v' + esc(siteCfg.version || "1.0.0") + '</p>' +
     '</div>';
 
     var actionsCard = signedIn
@@ -283,7 +300,7 @@
       : '';
 
     main.innerHTML = '<section class="profile-tab" aria-label="Profile and settings">' +
-      heroCard + updatesCard + adminCard + savedCard + accountCard + infoCard + actionsCard +
+      heroCard + updatesCard + adminCard + savedCard + accountCard + supportCard + infoCard + actionsCard +
     '</section>';
 
     var themeSelect = document.getElementById("ac-theme-nav");
@@ -359,7 +376,8 @@
       '<button class="ac-page-row" data-action="account-saved"><span><b>Saved apps</b><small>' + cloudSaved.length + ' saved app(s)</small></span><strong>›</strong></button>' +
       (localCount ? '<button class="ac-page-row" data-action="account-import"><span><b>Import saved apps from this device</b><small>' + localCount + ' local saved app(s) not in your account</small></span><strong>›</strong></button>' : '') +
       '<button class="ac-page-row" data-action="account-settings"><span><b>Settings</b><small>Appearance and account preferences</small></span><strong>›</strong></button></div>' +
-      '<div class="ac-page-card"><h3>Information</h3>' +
+      '<div class="ac-page-card"><h3>Support &amp; Information</h3>' +
+      '<a class="ac-page-row" href="https://support.artheid.workers.dev/" target="_blank" rel="noopener noreferrer"><span><b>Support Portal</b><small>Help center &amp; support requests</small></span><strong>›</strong></a>' +
       '<button class="ac-page-row" data-action="account-privacy"><span><b>Privacy policy</b><small>How PleyApp handles information</small></span><strong>›</strong></button>' +
       '<button class="ac-page-row" data-action="account-data-safety"><span><b>Data safety</b><small>Data categories and account controls</small></span><strong>›</strong></button>' +
       '<button class="ac-page-row" data-action="account-about"><span><b>About PleyApp</b><small>Product and developer information</small></span><strong>›</strong></button></div>' +
@@ -408,11 +426,11 @@
     var title = which === "privacy" ? "Privacy policy" : which === "safety" ? "Data safety" : "About PleyApp";
     var body;
     if (which === "privacy") {
-      body = '<div class="ac-legal"><p><b>Last updated: 26 November 2026</b></p><p>PleyApp is an app and games discovery platform operated by Artheid Studio. This page explains the information used by the website.</p><h3>Information you provide</h3><p>When you create an account or sign in, Firebase Authentication processes your email address and, depending on the sign-in provider, your display name and profile photo. Saved apps and reviews are associated with your account.</p><h3>Usage information</h3><p>PleyApp records app detail views and download-button selections, and may store review ratings, review text, helpful votes and reports so these features work. A download-button selection does not confirm that an app was installed.</p><h3>Advertising &amp; Cookies</h3><p>PleyApp may display advertisements served by third-party networks such as Google AdSense, which may use cookies or web beacons to serve relevant ads. You can manage personalized ad settings through Google Ad Settings.</p><h3>Storage and service providers</h3><p>Account, saved-app, review and usage data are stored using Firebase services configured for PleyApp. The website may store recent searches, recently opened apps, theme preferences and guest saved apps in your browser storage.</p><h3>Your choices</h3><p>You can browse without creating an account. Account holders can manage saved apps and reviews and request account deletion from the profile area. Some technical records may remain where required to operate, secure or comply with applicable obligations.</p><h3>Contact</h3><p>For privacy questions, contact Artheid Studio at <a href="mailto:artheid.feedback@gmail.com">artheid.feedback@gmail.com</a>.</p><p>This notice describes the current website behavior and may be updated as features change.</p></div>';
+      body = '<div class="ac-legal"><p><b>Last updated: 26 November 2026</b></p><p>PleyApp is an app and games discovery platform operated by Artheid Studio. This page explains the information used by the website.</p><h3>Information you provide</h3><p>When you create an account or sign in, Firebase Authentication processes your email address and, depending on the sign-in provider, your display name and profile photo. Saved apps and reviews are associated with your account.</p><h3>Usage information</h3><p>PleyApp records app detail views and download-button selections, and may store review ratings, review text, helpful votes and reports so these features work. A download-button selection does not confirm that an app was installed.</p><h3>Advertising &amp; Cookies</h3><p>PleyApp may display advertisements served by third-party networks such as Google AdSense, which may use cookies or web beacons to serve relevant ads. You can manage personalized ad settings through Google Ad Settings.</p><h3>Storage and service providers</h3><p>Account, saved-app, review and usage data are stored using Firebase services configured for PleyApp. The website may store recent searches, recently opened apps, theme preferences and guest saved apps in your browser storage.</p><h3>Your choices</h3><p>You can browse without creating an account. Account holders can manage saved apps and reviews and request account deletion from the profile area. Some technical records may remain where required to operate, secure or comply with applicable obligations.</p><h3>Contact</h3><p>For privacy questions, contact Artheid Studio at <a href="mailto:artheidstudio@gmail.com">artheidstudio@gmail.com</a>.</p><p>This notice describes the current website behavior and may be updated as features change.</p></div>';
     } else if (which === "safety") {
       body = '<div class="ac-legal"><p>PleyApp uses the following data to provide its features:</p><h3>Account information</h3><p>Email address, display name and profile image when supplied by your sign-in provider.</p><h3>App activity</h3><p>App detail views and download-button selections are counted for public app statistics. These events do not prove an app was installed.</p><h3>User content</h3><p>Saved app selections, ratings, reviews, helpful votes and review reports are stored to support community features.</p><h3>Device storage</h3><p>Recent searches, recently opened apps, theme preference and guest saved apps may remain in local browser storage.</p><h3>Controls</h3><p>You can browse as a guest, manage saved apps and reviews while signed in, and request account deletion from your account page. Helpful votes are available to guests and do not require account sign-in.</p></div>';
     } else {
-      body = '<div class="ac-legal"><div class="ac-about-mark">' + P.art.logo(64) + '</div><p><b>PleyApp</b> is an app and games discovery platform developed by Artheid Studio.</p><p>Discover apps, view details and screenshots, compare ratings, read reviews and save apps to your account.</p><p>Version ' + esc(P.config.site.version || "1.0.0") + '</p><h3>Developer</h3><p>Artheid Studio<br>Independent software company</p><p><a href="https://www.youtube.com/@ArtheidStudio" target="_blank" rel="noopener">YouTube</a> · <a href="https://tiktok.com/@artheidstudio" target="_blank" rel="noopener">TikTok</a></p><p><a href="https://t.me/artheidstudio" target="_blank" rel="noopener">Telegram community</a></p><p><a href="mailto:artheidbd@gmail.com">artheidbd@gmail.com</a></p></div>';
+      body = '<div class="ac-legal"><div class="ac-about-mark">' + P.art.logo(64) + '</div><p><b>PleyApp</b> is an app and games directory developed by Artheid Studio.</p><p>Discover apps, view details and screenshots, compare ratings, read reviews and save apps to your account.</p><p>Version ' + esc(P.config.site.version || "1.0.0") + '</p><h3>Developer &amp; Support</h3><p>Artheid Studio<br>Independent software studio</p><p><a href="https://support.artheid.workers.dev/" target="_blank" rel="noopener noreferrer">Support Portal</a> · <a href="mailto:artheidstudio@gmail.com">artheidstudio@gmail.com</a></p><h3>Social Media</h3><p><a href="https://www.youtube.com/@ArtheidStudio" target="_blank" rel="noopener noreferrer">YouTube</a> · <a href="https://t.me/artheidstudio" target="_blank" rel="noopener noreferrer">Telegram</a> · <a href="https://tiktok.com/@artheidstudio" target="_blank" rel="noopener noreferrer">TikTok</a></p></div>';
     }
     setPage(title, '<div class="ac-page-card ac-info-card">' + body + '</div>');
   }

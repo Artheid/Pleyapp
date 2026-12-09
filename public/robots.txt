@@ -2,16 +2,96 @@ User-agent: *
 Allow: /
 Disallow: /account/
 Disallow: /dash/
+Disallow: /admin/
+Disallow: /js/admin.js
 
 User-agent: Googlebot
 Allow: /
 Disallow: /account/
 Disallow: /dash/
+Disallow: /admin/
+Disallow: /js/admin.js
+
+User-agent: GPTBot
+Disallow: /dash/
+Disallow: /admin/
+Disallow: /js/admin.js
+Disallow: /account/
+
+User-agent: ChatGPT-User
+Disallow: /dash/
+Disallow: /admin/
+Disallow: /js/admin.js
+Disallow: /account/
+
+User-agent: OAI-SearchBot
+Disallow: /dash/
+Disallow: /admin/
+Disallow: /js/admin.js
+Disallow: /account/
+
+User-agent: Google-Extended
+Disallow: /dash/
+Disallow: /admin/
+Disallow: /js/admin.js
+Disallow: /account/
+
+User-agent: ClaudeBot
+Disallow: /dash/
+Disallow: /admin/
+Disallow: /js/admin.js
+Disallow: /account/
+
+User-agent: anthropic-ai
+Disallow: /dash/
+Disallow: /admin/
+Disallow: /js/admin.js
+Disallow: /account/
+
+User-agent: PerplexityBot
+Disallow: /dash/
+Disallow: /admin/
+Disallow: /js/admin.js
+Disallow: /account/
+
+User-agent: CCBot
+Disallow: /dash/
+Disallow: /admin/
+Disallow: /js/admin.js
+Disallow: /account/
+
+User-agent: Bytespider
+Disallow: /dash/
+Disallow: /admin/
+Disallow: /js/admin.js
+Disallow: /account/
+
+User-agent: Applebot-Extended
+Disallow: /dash/
+Disallow: /admin/
+Disallow: /js/admin.js
+Disallow: /account/
+
+User-agent: Meta-ExternalAgent
+Disallow: /dash/
+Disallow: /admin/
+Disallow: /js/admin.js
+Disallow: /account/
+
+User-agent: cohere-ai
+Disallow: /dash/
+Disallow: /admin/
+Disallow: /js/admin.js
+Disallow: /account/
 
 User-agent: Mediapartners-Google
 Allow: /
+Disallow: /dash/
+Disallow: /admin/
 
 User-agent: AdsBot-Google
 Allow: /
+Disallow: /dash/
+Disallow: /admin/
 
 Sitemap: https://pleyapp.artheid.workers.dev/sitemap.xml

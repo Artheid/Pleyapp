@@ -215,6 +215,7 @@
   var sheetOpen = false;
   function hideSheet() {
     sheetOpen = false;
+    clearDlTimers();
     var el = document.getElementById("sheet");
     if (el) el.classList.remove("is-open");
   }
