@@ -71,6 +71,9 @@
       markReady();
       return;
     }
+    if (!firebaseConfig.authDomain && firebaseConfig.projectId) {
+      firebaseConfig.authDomain = firebaseConfig.projectId + ".firebaseapp.com";
+    }
     if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
     db = firebase.database();
 

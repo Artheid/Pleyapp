@@ -27,11 +27,12 @@ function clean(v) {
   return String(v || "").trim().replace(/^(['"])(.*)\1$/, "$2").trim();
 }
 
+const projectId = clean(process.env.FIREBASE_PROJECT_ID);
 const cfg = {
   apiKey: clean(process.env.FIREBASE_API_KEY),
-  authDomain: clean(process.env.FIREBASE_AUTH_DOMAIN),
+  authDomain: clean(process.env.FIREBASE_AUTH_DOMAIN) || (projectId ? `${projectId}.firebaseapp.com` : ""),
   databaseURL: clean(process.env.FIREBASE_DATABASE_URL),
-  projectId: clean(process.env.FIREBASE_PROJECT_ID),
+  projectId: projectId,
   storageBucket: clean(process.env.FIREBASE_STORAGE_BUCKET),
   messagingSenderId: clean(process.env.FIREBASE_MESSAGING_SENDER_ID),
   appId: clean(process.env.FIREBASE_APP_ID),

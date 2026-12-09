@@ -19,7 +19,7 @@ export default {
       if (apiKey && databaseURL && projectId) {
         const config = {
           apiKey: apiKey,
-          authDomain: cleanEnv(env.FIREBASE_AUTH_DOMAIN),
+          authDomain: cleanEnv(env.FIREBASE_AUTH_DOMAIN) || `${projectId}.firebaseapp.com`,
           databaseURL: databaseURL,
           projectId: projectId,
           storageBucket: cleanEnv(env.FIREBASE_STORAGE_BUCKET),
